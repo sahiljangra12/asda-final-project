@@ -7,6 +7,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 import hillstrom_analysis as ha  # noqa: E402
+from asda import stats_tools as st  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -47,3 +48,19 @@ def test_spend_bounds(data):
     buyers = data.loc[data.spend > 0, "spend"]
     assert buyers.min() == pytest.approx(29.99)
     assert buyers.max() == pytest.approx(499.0)
+
+
+def test_logistic_design_and_fit(data):
+    names, X = ha.logistic_design(data)
+    assert X.shape == (len(data), len(names)) and names[0] == "intercept"
+    fit = st.logistic_fit(X, data.conversion.to_numpy(float))
+    # average fitted probability equals the observed conversion rate (score equation for the intercept)
+    assert np.isclose(fit["p"].mean(), data.conversion.mean(), atol=1e-8)
+    # the men's email raises the odds of buying for the baseline customer
+    assert fit["beta"][names.index("men's email")] > 0
+
+
+def test_type1_error_rate_is_near_alpha(data):
+    out = ha.type1_demo(data, np.random.default_rng(0), reps=400)
+    assert 0.02 < out["rejection_rate"] < 0.09
+    assert np.isclose(out["p_any_false_alarm"][20], 1 - 0.95 ** 20)

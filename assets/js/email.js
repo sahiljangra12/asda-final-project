@@ -44,7 +44,10 @@ const oneIn = p => { const k = 1 / p; if (k >= 1e6) return `1 in ${fmt(k / 1e6, 
   const W_ = Object.fromEntries(R.welch.map(w => [w.comparison, w])), wm = W_[MEN + " vs " + CTRL], ww = W_[WOM + " vs " + CTRL], wmw = W_[MEN + " vs " + WOM];
   $("#r0").textContent = usd(S.arms[CTRL].revenue); $("#r1").textContent = `${usd(S.arms[MEN].revenue)} (+${fmt(100 * (S.arms[MEN].revenue / S.arms[CTRL].revenue - 1), 0)}%)`; $("#r2").textContent = `${usd(S.arms[WOM].revenue)} (+${fmt(100 * (S.arms[WOM].revenue / S.arms[CTRL].revenue - 1), 0)}%)`;
   $("#luck1").textContent = oneIn(wm.p) + " times"; $("#luck2").textContent = oneIn(ww.p) + " times";
-  $("#welchMath").innerHTML = `<div class="scroll"><table><tr><th>Comparison</th><th>Gap</th><th>T<sub>W</sub></th><th>p</th><th>Bonferroni p</th></tr>` + [["Men's − control", wm], ["Women's − control", ww], ["Men's − women's", wmw]].map(([l, w]) => `<tr><td>${l}</td><td>${usd(w.diff)}</td><td>${fmt(w.t)}</td><td>${w.p < 1e-4 ? w.p.toExponential(1) : fmt(w.p, 4)}</td><td><b class="${w.p_bonf < .05 ? "pill-ok" : "pill-no"}">${w.p_bonf < 1e-4 ? w.p_bonf.toExponential(1) : fmt(w.p_bonf, 3)}</b></td></tr>`).join("") + `</table></div>`;
+  $("#welchMath").innerHTML = `<div class="scroll"><table><tr><th>Comparison</th><th>Gap</th><th>T</th><th>p</th><th>Planned?</th></tr>` + [["Men's − control", wm], ["Women's − control", ww], ["Men's − women's", wmw]].map(([l, w]) => `<tr><td>${l}</td><td>${usd(w.diff)}</td><td>${fmt(w.t)}</td><td>${w.p < 1e-4 ? w.p.toExponential(1) : fmt(w.p, 4)}</td><td>${w.primary ? "yes" : "no (exploratory)"}</td></tr>`).join("") + `</table></div>`;
+  $("#pRevMW").textContent = fmt(wmw.p, 2);
+  { const T1 = R.type1; $("#t1reps").textContent = T1.reps.toLocaleString(); $("#t1rate").textContent = fmt(100 * T1.rejection_rate, 1) + "%";
+    $("#t1table").textContent = Object.entries(T1.p_any_false_alarm).map(([k, v]) => `${k} test${k > 1 ? "s" : ""}: ${fmt(100 * v, 0)}%`).join(" · "); }
   chart($("#revBars"), (W, H) => { const m = { l: 20, r: 20, t: 40, b: 64 }, bw = (W - m.l - m.r) / 3, Y = scale(0, 1.9, H - m.b, m.t); let s = `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="${COL.ink}"/>`;
     ARMS.forEach((a, k) => { const g = S.arms[a], x = m.l + k * bw + bw * .18, w = bw * .64, cx = x + w / 2;
       s += `<rect x="${x}" y="${Y(g.revenue)}" width="${w}" height="${Y(0) - Y(g.revenue)}" rx="4" fill="${AC[a]}"><title>${NAME[a]}: ${usd(g.revenue)} per customer (95% CI ${usd(g.revenue_lo)}–${usd(g.revenue_hi)})</title></rect>`;
@@ -59,7 +62,6 @@ const oneIn = p => { const k = 1 / p; if (k >= 1e6) return `1 in ${fmt(k / 1e6, 
     const draw = () => chart($("#aaPlot"), (W, H) => { const L = Math.log10, F = frame(W, H, [-3.3, 0], [0, 21], { xticks: [-3, -2, L(.05), -1, 0], xfmt: v => v === 0 ? "1" : Math.abs(v - L(.05)) < .01 ? "0.05" : String(10 ** v), yticks: [], xlab: "p-value of each fake experiment (log scale)", m: { l: 16 } });
       let s = F.svg + `<rect x="${F.X(-3.3)}" y="${F.m.t}" width="${F.X(L(.05)) - F.X(-3.3)}" height="${F.Y(0) - F.m.t}" fill="${COL.women}" opacity=".07"/>`;
       s += `<line x1="${F.X(L(.05))}" x2="${F.X(L(.05))}" y1="${F.m.t}" y2="${F.Y(0)}" stroke="${COL.women}" stroke-width="2"/><text x="${F.X(L(.05)) - 6}" y="${F.m.t + 14}" text-anchor="end" font-size="12.5" fill="${COL.women}" font-weight="600">"significant" zone</text>`;
-      s += `<line x1="${F.X(L(.0025))}" x2="${F.X(L(.0025))}" y1="${F.m.t}" y2="${F.Y(0)}" stroke="${COL.ink}" stroke-dasharray="5 4"/><text x="${F.X(L(.0025)) - 6}" y="${F.m.t + 30}" text-anchor="end" font-size="12">Bonferroni bar</text>`;
       last.forEach((p, i) => s += `<circle cx="${F.X(Math.max(-3.3, L(p)))}" cy="${F.Y(i + 1)}" r="7" fill="${p < .05 ? COL.women : "#b9bec6"}"><title>p = ${fmt(p, 4)}</title></circle>`);
       if (!last.length) s += `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="${COL.ink2}" font-size="15">Press “Run 20 fake experiments”</text>`;
       $("#aaPlot").innerHTML = s; });
@@ -115,10 +117,35 @@ const oneIn = p => { const k = 1 / p; if (k >= 1e6) return `1 in ${fmt(k / 1e6, 
     const step = t => { const k = Math.min(1, (t - t0) / 7000); frac = k === 0 ? 0 : 10 ** (-3 + 3 * k); drawPost(frac); if (playing && k < 1) requestAnimationFrame(step); else { playing = false; $("#play").textContent = "▶ Play"; } }; requestAnimationFrame(step); };
   drawPost(1);
 
-  /* ---------- 7 · who responds ---------- */
-  { const G = [["Men's only", "Past buyers of men's items"], ["Women's only", "Past buyers of women's items"], ["Both", "Bought both before"]];
-    $("#verdicts").innerHTML = G.map(([g, l]) => `<div class="vcard"><h3>${l}</h3>` + [MEN, WOM].map(a => { const q = R.heterogeneity.find(o => o.group === g && o.arm === a), ok = q.prob_pos > .95, mid = !ok && q.prob_pos > .9;
-      return `<div class="vrow"><span class="mk" style="background:${ok ? "#08734f" : mid ? "#b98a12" : "#b4441a"}">${ok ? "✓" : mid ? "~" : "✕"}</span><span>${NAME[a]}<br><span class="note">${ok ? "clearly helped" : mid ? "probably helped" : "no clear effect"} · P${q.prob_pos > .9995 ? " > 0.999" : " = " + fmt(q.prob_pos, 2)}</span></span><b>${q.lift_mean >= 0 ? "+" : ""}${fmt(100 * q.lift_mean, 2)}<span class="note"> per 100</span></b></div>`; }).join("") + `</div>`).join(""); }
+  /* ---------- 7 · logistic regression: who responds ---------- */
+  { const LG = D.logistic, nm = LG.names, beta = LG.beta, cm = LG.channel_mean;
+    const P = (g, a) => LG.pred.find(o => o.group === g && o.arm === a).p;
+    $("#lgM1").textContent = "×" + fmt(P("Men's only", MEN) / P("Men's only", CTRL), 1); $("#lgW1").textContent = "×" + fmt(P("Men's only", WOM) / P("Men's only", CTRL), 1);
+    const C = Object.fromEntries(R.logistic.coef.map(c => [c.term, c])); $("#orRec").textContent = fmt(C["recency (months)"].odds_ratio, 2);
+    $("#aic0").textContent = fmt(R.logistic.aic["no interactions"], 1); $("#aic1").textContent = fmt(R.logistic.aic["with interactions"], 1);
+    $("#orTab").innerHTML = `<div class="scroll"><table><tr><th>Term</th><th>β̂</th><th>SE</th><th>Odds ratio (95% CI)</th></tr>` + R.logistic.coef.map(c => `<tr><td>${esc(c.term)}</td><td>${fmt(c.beta, 3)}</td><td>${fmt(c.se, 3)}</td><td>${fmt(c.odds_ratio, 2)} (${fmt(c.or_lo, 2)}–${fmt(c.or_hi, 2)})</td></tr>`).join("") + `</table></div>`;
+    const sP = seg($("#lgPast"), [["Men's only", "Men's only"], ["Women's only", "Women's only"], ["Both", "Both"]], "Men's only", draw);
+    const sN = seg($("#lgNew"), [["0", "Returning"], ["1", "New"]], "0", draw);
+    const histOf = v => Math.exp(Math.log(30) + (Math.log(3000) - Math.log(30)) * v / 100);
+    $("#lgRec").addEventListener("input", draw); $("#lgHist").addEventListener("input", draw);
+    function prob(arm) { const g = sP.get(), x = {
+        "intercept": 1, "men's email": +(arm === MEN), "women's email": +(arm === WOM), "past: men's only": +(g === "Men's only"), "past: women's only": +(g === "Women's only"),
+        "new customer": +sN.get(), "log(1 + past spend)": Math.log1p(histOf(+$("#lgHist").value)), "recency (months)": +$("#lgRec").value,
+        "channel: web": cm.web, "channel: multichannel": cm.multi };
+      x["men's email x men's only"] = x["men's email"] * x["past: men's only"]; x["men's email x women's only"] = x["men's email"] * x["past: women's only"];
+      x["women's email x men's only"] = x["women's email"] * x["past: men's only"]; x["women's email x women's only"] = x["women's email"] * x["past: women's only"];
+      const eta = nm.reduce((acc, n, i) => acc + beta[i] * x[n], 0); return 1 / (1 + Math.exp(-eta)); }
+    function draw() { $("#lgRecL").textContent = $("#lgRec").value; $("#lgHistL").textContent = "$" + Math.round(histOf(+$("#lgHist").value)).toLocaleString();
+      const pr = ARMS.map(prob), top = Math.max(3, ...pr.map(v => 100 * v)) * 1.25;
+      chart($("#lgBars"), (W, H) => { const m = { l: 20, r: 20, t: 34, b: 50 }, bw = (W - m.l - m.r) / 3, Y = scale(0, top, H - m.b, m.t); let s = `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="${COL.ink}"/>`;
+        ARMS.forEach((a, k) => { const v = 100 * pr[k], x = m.l + k * bw + bw * .2, w = bw * .6, cx = x + w / 2;
+          s += `<rect x="${x}" y="${Y(v)}" width="${w}" height="${Y(0) - Y(v)}" rx="4" fill="${AC[a]}"/>`;
+          s += `<text x="${cx}" y="${Y(v) - 10}" text-anchor="middle" font-family="Barlow Condensed, Arial Narrow" font-weight="600" font-size="${W < 500 ? 22 : 30}">${fmt(v, 2)}%</text>`;
+          s += `<text x="${cx}" y="${H - m.b + 22}" text-anchor="middle" font-size="14.5" font-weight="600">${NAME[a]}</text>`;
+          if (a !== CTRL) s += `<text x="${cx}" y="${H - m.b + 40}" text-anchor="middle" font-size="13.5" fill="${AC[a]}" font-weight="600">×${fmt(pr[k] / pr[0], 2)} vs no email</text>`; });
+        s += `<text x="${m.l}" y="16" font-size="13" fill="${COL.ink2}">Predicted chance this customer buys in two weeks</text>`; $("#lgBars").innerHTML = s; });
+      $("#lgNote").textContent = `From the fitted model (${nm.length} coefficients, 64,000 customers). Channel held at its average.`; }
+    draw(); }
 
   /* ---------- 8 · trust ---------- */
   $("#seB").textContent = "$" + fmt(R.bootstrap[MEN].diff.se_boot, 3); $("#seW").textContent = "$" + fmt(R.bootstrap[MEN].welch_se, 3);

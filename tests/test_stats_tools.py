@@ -16,7 +16,7 @@ from asda import stats_tools as st
 RNG = np.random.default_rng(413)
 
 
-# ---------------- Lecture 8 ----------------
+# ---------------- L6: tests ----------------
 def test_welch_matches_scipy():
     x = RNG.normal(1.0, 2.0, 40)
     y = RNG.normal(0.0, 5.0, 25)
@@ -27,19 +27,13 @@ def test_welch_matches_scipy():
 
 
 def test_welch_lecture_example():
-    # Lecture 8 worked example: summary stats only, so check the formula directly.
+    # Worked example: summary stats only, so check the formula directly.
     # Xbar_T = 76, S_T = 12, n_T = 25; Xbar_C = 70, S_C = 8, n_C = 25 -> T_W ~ 2.08
     se = np.sqrt(12 ** 2 / 25 + 8 ** 2 / 25)
     assert (76 - 70) / se == pytest.approx(2.08, abs=0.01)
 
 
-def test_bonferroni():
-    p_adj, rej = st.bonferroni([0.01, 0.02, 0.5], alpha=0.05)
-    np.testing.assert_allclose(p_adj, [0.03, 0.06, 1.0])
-    assert rej.tolist() == [True, False, False]
-
-
-# ---------------- Lecture 9 ----------------
+# ---------------- L6: bootstrap ----------------
 def test_bootstrap_se_matches_analytic_for_mean_difference():
     # For a difference of means, the bootstrap SE should be close to the
     # analytic sqrt(S_T^2/n_T + S_C^2/n_C) (up to the (n-1)/n plug-in factor).
@@ -66,12 +60,12 @@ def test_percentile_ci():
     assert lo == pytest.approx(50.95) and hi == pytest.approx(950.05)
 
 
-# ---------------- Lecture 11 ----------------
+# ---------------- L9-L10: Bayes ----------------
 def test_beta_posterior_update_and_sequential_equivalence():
     # batch update
     a, b = st.beta_posterior(h=7, n=10, alpha0=2, beta0=3)
     assert (a, b) == (9, 6)
-    # sequential update, one flip at a time, gives the same posterior (Lecture 11)
+    # sequential update, one flip at a time, gives the same posterior (L10)
     flips = [1, 1, 0, 1, 1, 1, 0, 1, 0, 1]
     a_s, b_s = 2.0, 3.0
     for f in flips:
@@ -97,7 +91,7 @@ def test_beta_posterior_rejects_bad_counts():
         st.beta_posterior(5, 3)
 
 
-# ---------------- Lectures 12-13 ----------------
+# ---------------- L11-L13: regression ----------------
 def _toy_regression(n=200, p=3):
     X = RNG.normal(size=(n, p))
     beta = np.array([1.5, -2.0, 0.5])[:p]
@@ -133,7 +127,7 @@ def test_condition_number_flags_collinearity():
     assert st.condition_number(bad) > 1e4 * st.condition_number(good)
 
 
-# ---------------- Lecture 15 ----------------
+# ---------------- L15: AIC / BIC ----------------
 def test_gaussian_ic_matches_loglik():
     X, y = _toy_regression()
     fit = st.ols(st.add_intercept(X), y)
@@ -145,7 +139,7 @@ def test_gaussian_ic_matches_loglik():
     assert ic["bic"] - ic["aic"] == pytest.approx((np.log(n) - 2) * (fit["q"] + 1))
 
 
-# ---------------- Lecture 14 ----------------
+# ---------------- L14: cross-validation ----------------
 def test_kfold_partitions_data():
     folds = st.kfold_indices(103, K=10, rng=0)
     allidx = np.concatenate(folds)
@@ -161,7 +155,7 @@ def test_grouped_kfold_keeps_groups_together():
         assert set(groups[f]).isdisjoint(groups[other])
 
 
-# ---------------- Lectures 14, 16 ----------------
+# ---------------- L16: ridge and lasso ----------------
 def test_ridge_matches_sklearn_and_limits():
     X, y = _toy_regression()
     b0, b = st.ridge(X, y, lam=5.0)
@@ -197,3 +191,90 @@ def test_lasso_zero_above_lambda_max():
 def test_soft_threshold():
     np.testing.assert_allclose(st.soft_threshold(np.array([-3, -0.5, 0.5, 3]), 1),
                                [-2, 0, 0, 2])
+
+
+# ---------------- L18: logistic regression ----------------
+def test_logistic_matches_sklearn_unpenalized():
+    from sklearn.linear_model import LogisticRegression
+    rng = np.random.default_rng(1)
+    X = rng.normal(size=(4000, 3))
+    p = 1 / (1 + np.exp(-(-0.5 + X @ np.array([1.0, -0.7, 0.2]))))
+    y = (rng.random(4000) < p).astype(float)
+    fit = st.logistic_fit(st.add_intercept(X), y)
+    sk = LogisticRegression(penalty=None, tol=1e-12, max_iter=10_000).fit(X, y)
+    assert np.allclose(fit["beta"], np.r_[sk.intercept_, sk.coef_.ravel()], atol=1e-5)
+
+
+def test_logistic_score_is_zero_at_mle_and_se_matches_simulation():
+    rng = np.random.default_rng(2)
+    X = st.add_intercept(rng.normal(size=(3000, 1)))
+    y = (rng.random(3000) < st.logistic_predict(X, np.array([0.3, 1.2]))).astype(float)
+    fit = st.logistic_fit(X, y)
+    assert np.allclose(X.T @ (y - fit["p"]), 0, atol=1e-8)          # score equations
+    assert np.all(fit["se"] > 0) and fit["se"][1] < 0.1
+
+
+def test_logistic_intercept_only_is_log_odds():
+    y = np.r_[np.ones(30), np.zeros(70)]
+    fit = st.logistic_fit(np.ones((100, 1)), y)
+    assert np.isclose(fit["beta"][0], np.log(0.3 / 0.7))
+
+
+# ---------------- L20: nonlinear least squares ----------------
+def _expo(X, t):
+    return t[0] * np.exp(-t[1] * X)
+
+
+def _expo_jac(X, t):
+    e = np.exp(-t[1] * X)
+    return np.column_stack([e, -t[0] * X * e])
+
+
+def test_nls_recovers_parameters_and_matches_scipy():
+    from scipy.optimize import curve_fit
+    rng = np.random.default_rng(3)
+    x = np.linspace(0, 5, 300)
+    y = 3 * np.exp(-0.7 * x) + rng.normal(0, 0.05, 300)
+    fit = st.nls_fit(_expo, _expo_jac, [1.0, 0.1], x, y)
+    popt, pcov = curve_fit(lambda x, a, b: a * np.exp(-b * x), x, y, p0=[1, 0.1])
+    assert np.allclose(fit["theta"], popt, atol=1e-6)
+    assert np.allclose(fit["se"], np.sqrt(np.diag(pcov)), rtol=1e-3)
+
+
+def test_nls_on_linear_model_equals_ols():
+    rng = np.random.default_rng(4)
+    X = st.add_intercept(rng.normal(size=(200, 2)))
+    y = X @ np.array([1.0, 2.0, -1.0]) + rng.normal(0, 0.3, 200)
+    fit = st.nls_fit(lambda X, t: X @ t, lambda X, t: X, np.zeros(3), X, y)
+    o = st.ols(X, y)
+    assert np.allclose(fit["theta"], o["beta"], atol=1e-8)
+    assert np.allclose(fit["se"], o["se"], rtol=1e-6)
+
+
+# ---------------- L21: splines and additive models ----------------
+def test_bspline_partition_of_unity_and_nonnegative():
+    x = np.linspace(-1, 3, 400)
+    B = st.bspline_basis(x, -1, 3, n_inner=6)
+    assert B.shape == (400, 10)
+    assert np.allclose(B.sum(axis=1), 1) and B.min() >= -1e-12
+
+
+def test_gam_large_lambda_gives_straight_line():
+    rng = np.random.default_rng(5)
+    x = rng.uniform(0, 1, 500)
+    y = np.sin(6 * x) + rng.normal(0, 0.1, 500)
+    B = st.bspline_basis(x, 0, 1, n_inner=10)
+    stiff = st.gam_fit([B], y, [1e9])
+    line = st.ols(st.add_intercept(x), y)
+    assert np.allclose(stiff["fitted"], line["fitted"], atol=1e-3)
+    assert abs(stiff["edf"] - 2) < 0.05
+
+
+def test_gam_small_lambda_fits_curve_and_edf_grows():
+    rng = np.random.default_rng(6)
+    x = rng.uniform(0, 1, 500)
+    y = np.sin(6 * x) + rng.normal(0, 0.1, 500)
+    B = st.bspline_basis(x, 0, 1, n_inner=10)
+    wiggly, smooth = st.gam_fit([B], y, [1e-3]), st.gam_fit([B], y, [10.0])
+    assert np.sqrt(wiggly["rss"] / 500) < 0.12
+    assert wiggly["edf"] > smooth["edf"] > 2

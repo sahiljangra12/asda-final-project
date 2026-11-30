@@ -2,33 +2,36 @@
 
 Research question
 -----------------
-Abrams' law (1918) says the strength of concrete is governed by one number,
-the water-to-cement ratio: f = A / B^(w/c), i.e. log f is LINEAR in w/c.
-Modern mixes replace part of the cement with slag and fly ash, so engineers
-use the water-to-binder ratio w/b instead. We ask:
+Abrams' law (1918): strength falls exponentially as the water-to-cement ratio
+rises, f = A exp(-k w/c). Engineers also know concrete gains strength with age
+along a saturating curve, f(t) = f_inf t / (c + t), and that slag and fly ash
+(which replace part of the cement) change both how strong concrete ends up and
+how fast it gets there. We ask:
 
-  (Q1) How much of the variation in strength does a two-variable physical
-       law -- water/binder ratio plus curing age -- explain?
-  (Q2) After choosing the age curve by AIC/BIC/cross-validation, do the
-       individual ingredients (and their interactions) add predictive
-       information beyond the law, when judged on mixtures never seen in
-       fitting?
-  (Q3) When a lasso may choose freely among raw ingredients and ratios,
-       does it select the water/binder ratio?
+  (Q1) Does a physical law with a handful of interpretable parameters, fitted
+       directly as a NONLINEAR regression, describe strength across 1,030 tests?
+       What does it say about slag and fly ash?
+  (Q2) Does a FLEXIBLE additive spline model (a GAM), which imposes no shape,
+       find the same shapes as the law, or does the law miss real curvature?
+  (Q3) Judged on mixtures never seen during fitting, how does the law compare
+       with the flexible model, a linear-regression baseline and a 44-term
+       regularized black box? When the lasso may choose any ingredient, does
+       it pick the water/binder ratio?
 
-Course concepts used
---------------------
-  * Multiple linear regression in matrix form + diagnostics:
-    heteroscedasticity, Q-Q, leverage/Cook's distance, collinearity kappa
-                                                        (Lectures 12-13)
-  * Model selection: polynomial basis in log-age, AIC, BIC and
-    (grouped) K-fold cross-validation                   (Lectures 14-15)
-  * Ridge and lasso regularization paths, lambda by CV  (Lectures 14, 16)
+Course concepts used (Fall 2026 syllabus numbering)
+---------------------------------------------------
+  * Parametric nonlinear regression: Y = f(X; theta) + eps fitted by nonlinear
+    least squares (Gaussian MLE); standard errors; diagnostics   (L20; L13)
+  * Flexible regression: B-spline basis expansion, smoothing penalty,
+    generalized additive model; flexibility chosen by CV          (L21; L14)
+  * Generalization and regularization: grouped K-fold CV, held-out test
+    mixtures, AIC/BIC, ridge and lasso                             (L14, L15, L16)
+  * Baseline: multiple linear regression in matrix form            (L11, L12)
 
 Design choice: 1,030 tests come from 427 distinct mixtures, many tested at
-several ages. Tests of one mixture share its batch, so they are not
-independent; cross-validation folds and the held-out test set are therefore
-formed from whole MIXTURES.
+several ages, so CV folds and the held-out test set are formed from whole
+MIXTURES. All models are fitted to log strength (variance grows with the mean;
+see the diagnostics).
 
 Run from the project root:   python src/concrete_analysis.py
 Outputs: outputs/results/concrete_results.json, outputs/figures/C*.{pdf,png},
@@ -40,7 +43,6 @@ import json
 import sys
 from pathlib import Path
 
-import matplotlib as mpl
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -77,6 +79,7 @@ def load():
     d["wb"] = d.water / d.binder                     # water / binder ratio
     d["slag_share"] = d.slag / d.binder
     d["ash_share"] = d.ash / d.binder
+    d["sp10"] = d.sp / 10                            # superplasticizer, per 10 kg/m3
     d["log_age"] = np.log(d.age)
     d["y"] = np.log(d.strength)                      # response: log strength
     d["mix"] = pd.factorize(d[ING].round(3).astype(str).agg("|".join, axis=1))[0]
@@ -91,307 +94,308 @@ def split_by_mixture(d, rng):
 
 
 # ---------------------------------------------------------------------------
-# Design matrices
+# Concept 1: nonlinear regression (L20)
 # ---------------------------------------------------------------------------
-LA_CENTER = np.log(28.0)          # centre log-age at the 28-day standard test
+# log f = log A - k w/b + d_s s + d_a a + b_sp sp + log( t / (c + t) ),
+# c = exp(g0 + g_s s + g_a a)   (days to reach half the long-run strength)
+# s, a = slag and fly-ash shares of the binder; t = age in days.
+LAW_FULL = ["log A", "k", "delta_slag", "delta_ash", "beta_sp", "gamma_0", "gamma_slag", "gamma_ash"]
+LAW_SIMPLE = ["log A", "k", "gamma_0"]
 
 
-def age_poly(d, degree):
+def law_X(d):
+    return np.column_stack([d.wb, d.slag_share, d.ash_share, d.sp10, d.age])
+
+
+def law_full(X, th):
+    wb, s, a, sp, t = X.T
+    c = np.exp(th[5] + th[6] * s + th[7] * a)
+    return th[0] - th[1] * wb + th[2] * s + th[3] * a + th[4] * sp + np.log(t) - np.log(c + t)
+
+
+def law_full_jac(X, th):
+    wb, s, a, sp, t = X.T
+    c = np.exp(th[5] + th[6] * s + th[7] * a)
+    q = -c / (c + t)
+    return np.column_stack([np.ones(len(t)), -wb, s, a, sp, q, q * s, q * a])
+
+
+def law_simple(X, th):
+    wb, t = X[:, 0], X[:, 4]
+    c = np.exp(th[2])
+    return th[0] - th[1] * wb + np.log(t) - np.log(c + t)
+
+
+def law_simple_jac(X, th):
+    wb, t = X[:, 0], X[:, 4]
+    c = np.exp(th[2])
+    return np.column_stack([np.ones(len(t)), -wb, -c / (c + t)])
+
+
+LAWS = {"simple": (law_simple, law_simple_jac, [np.log(100), 2.0, np.log(7)]),
+        "full": (law_full, law_full_jac, [np.log(100), 2.0, 0, 0, 0, np.log(7), 0, 0])}
+
+
+def fit_law(d, which="full"):
+    f, j, th0 = LAWS[which]
+    return st.nls_fit(f, j, th0, law_X(d), d.y.to_numpy())
+
+
+def predict_law(fit, d, which="full"):
+    return LAWS[which][0](law_X(d), fit["theta"])
+
+
+# ---------------------------------------------------------------------------
+# Baseline: linear regression (L11-L12), Abrams in log-linear form
+# ---------------------------------------------------------------------------
+LA_CENTER = np.log(28.0)
+
+
+def linear_X(d, ratio="wb"):
     la = d.log_age.to_numpy() - LA_CENTER
-    return np.column_stack([la ** k for k in range(1, degree + 1)])
-
-
-def design(d, kind, degree=1):
-    """Return (X without intercept, column names) for each candidate model."""
-    A = age_poly(d, degree)
-    an = [f"(log age)^{k}" if k > 1 else "log age" for k in range(1, degree + 1)]
-    if kind == "abrams_wc":
-        return np.column_stack([d.wc, A]), ["w/c"] + an
-    if kind == "abrams_wb":
-        return np.column_stack([d.wb, A]), ["w/b"] + an
-    if kind == "abrams_wb_plus":
-        # law + composition of the binder + its interaction with age
-        X = np.column_stack([d.wb, d.slag_share, d.ash_share, d.sp, A,
-                             d.wb * A[:, 0], d.slag_share * A[:, 0], d.ash_share * A[:, 0]])
-        return X, (["w/b", "slag share", "ash share", "superplast."] + an +
-                   ["w/b x log age", "slag share x log age", "ash share x log age"])
-    if kind == "ingredients":
-        return np.column_stack([d[ING].to_numpy(), A]), [ING_LABEL[c] for c in ING] + an
-    if kind == "quadratic":
-        base = np.column_stack([d[ING].to_numpy(), d.log_age.to_numpy() - LA_CENTER])
-        names = [ING_LABEL[c] for c in ING] + ["log age"]
-        cols, nm = [base], list(names)
-        for i in range(base.shape[1]):
-            for j in range(i, base.shape[1]):
-                cols.append(base[:, [i]] * base[:, [j]])
-                nm.append(f"{names[i]}^2" if i == j else f"{names[i]} x {names[j]}")
-        return np.column_stack(cols), nm
-    if kind == "mixed":
-        # interpretable candidates for the lasso: raw amounts AND ratios
-        X = np.column_stack([d.wb, d.wc, d[ING].to_numpy(), A])
-        return X, ["w/b", "w/c"] + [ING_LABEL[c] for c in ING] + an
-    raise ValueError(kind)
+    return np.column_stack([d[ratio], la, la ** 2])
 
 
 # ---------------------------------------------------------------------------
-# Concept 1: OLS + diagnostics
+# Concept 2: generalized additive model of P-splines (L21)
 # ---------------------------------------------------------------------------
-def diagnostics(d):
-    out = {}
-    # (a) raw strength vs log strength: heteroscedasticity check
-    X, _ = design(d, "abrams_wb", degree=2)
-    Xd = st.add_intercept(X)
-    raw = st.ols(Xd, d.strength.to_numpy())
-    lg = st.ols(Xd, d.y.to_numpy())
+GAM_TERMS = [("wb", "water / binder", 0.23, 0.91), ("log_age", "log age (days)", 0.0, np.log(366)),
+             ("slag_share", "slag share", 0.0, 0.62), ("ash_share", "fly-ash share", 0.0, 0.42),
+             ("sp10", "superplast. (10 kg/m3)", 0.0, 3.3)]
+N_INNER = 8
 
-    def spread_ratio(fit):
-        """SD of residuals in top vs bottom third of fitted values (1 = constant variance)."""
-        q = np.quantile(fit["fitted"], [1 / 3, 2 / 3])
-        lo = fit["resid"][fit["fitted"] <= q[0]].std()
-        hi = fit["resid"][fit["fitted"] >= q[1]].std()
-        return float(hi / lo)
 
-    out["n_neg_fitted_raw"] = int((raw["fitted"] < 0).sum())
-    out["spread_ratio_raw"] = spread_ratio(raw)
-    out["spread_ratio_log"] = spread_ratio(lg)
-    out["levene_raw_p"], out["levene_log_p"] = None, None
-    # (b) leverage and influence on the log model
-    h = st.hat_diag(Xd)
-    cook = st.cooks_distance(lg["resid"], h, lg["sigma2"], lg["q"])
-    out["max_leverage"] = float(h.max())
-    out["mean_leverage"] = float(h.mean())             # = (p+1)/n
-    out["n_high_leverage"] = int((h > 2 * h.mean()).sum())
-    out["n_cook_gt_4n"] = int((cook > 4 / len(h)).sum())
-    out["max_cook"] = float(cook.max())
-    top = int(np.argmax(cook))
-    out["max_cook_row"] = {"age": int(d.age[top]), "wb": float(d.wb[top]),
-                           "strength": float(d.strength[top])}
-    # (c) normality of residuals: Q-Q correlation
-    sr = lg["resid"] / np.sqrt(lg["sigma2"] * (1 - h))
-    osm, osr = stats.probplot(sr, dist="norm", fit=False)
-    out["qq_corr"] = float(np.corrcoef(osm, osr)[0, 1])
-    # (d) collinearity: condition numbers on standardized columns
-    for kind in ["abrams_wb", "ingredients", "quadratic"]:
-        Xk, _ = design(d, kind, degree=2)
-        Z, *_ = st.standardize(Xk)
-        out[f"kappa_{kind}"] = st.condition_number(st.add_intercept(Z))
-    out["mix_total_mean"] = float(d[ING].sum(axis=1).mean())
-    out["mix_total_sd"] = float(d[ING].sum(axis=1).std())
-    return out, raw, lg, h, cook, sr
+def gam_blocks(d):
+    return [st.bspline_basis(d[c].to_numpy(), lo, hi, n_inner=N_INNER) for c, _, lo, hi in GAM_TERMS]
+
+
+def fit_gam(d, lam):
+    return st.gam_fit(gam_blocks(d), d.y.to_numpy(), [lam] * len(GAM_TERMS))
+
+
+def predict_gam(fit, d):
+    return st.gam_predict(fit, gam_blocks(d))
 
 
 # ---------------------------------------------------------------------------
-# Concept 2: model selection (AIC / BIC / grouped K-fold CV)
+# Concept 3: regularized black box (L16) on all ingredients
 # ---------------------------------------------------------------------------
-def cv_ols(d, kind, degree, folds):
-    """Grouped K-fold CV mean squared error on the log scale."""
+def quad_X(d):
+    base = np.column_stack([d[ING].to_numpy(), d.log_age.to_numpy() - LA_CENTER])
+    names = [ING_LABEL[c] for c in ING] + ["log age"]
+    cols, nm = [base], list(names)
+    for i in range(base.shape[1]):
+        for j in range(i, base.shape[1]):
+            cols.append(base[:, [i]] * base[:, [j]])
+            nm.append(f"{names[i]}^2" if i == j else f"{names[i]} x {names[j]}")
+    return np.column_stack(cols), nm
+
+
+def mixed_X(d):
+    la = d.log_age.to_numpy() - LA_CENTER
+    X = np.column_stack([d.wb, d.wc, d[ING].to_numpy(), la, la ** 2])
+    return X, ["w/b", "w/c"] + [ING_LABEL[c] for c in ING] + ["log age", "(log age)^2"]
+
+
+def penalized_fit(Xtr, ytr, method, lam, beta=None):
+    Z, mu, sd = st.standardize(Xtr)
+    if method == "ridge":
+        b0, b = st.ridge(Z, ytr, lam)
+    else:
+        b0, b = st.lasso(Z, ytr, lam, beta_init=beta, tol=1e-7, max_iter=20_000)
+    return {"b0": b0, "beta": b, "mu": mu, "sd": sd}
+
+
+def penalized_predict(fit, X):
+    return fit["b0"] + ((X - fit["mu"]) / fit["sd"]) @ fit["beta"]
+
+
+# ---------------------------------------------------------------------------
+# Grouped K-fold CV helpers (L14)
+# ---------------------------------------------------------------------------
+def cv_errors(d, folds, fit_fn, pred_fn):
     sq = np.empty(len(d))
     for f in folds:
         tr = np.setdiff1d(np.arange(len(d)), f)
-        X, _ = design(d, kind, degree)
-        fit = st.ols(st.add_intercept(X[tr]), d.y.to_numpy()[tr])
-        pred = st.add_intercept(X[f]) @ fit["beta"]
-        sq[f] = (d.y.to_numpy()[f] - pred) ** 2
+        m = fit_fn(d.iloc[tr])
+        sq[f] = (d.y.to_numpy()[f] - pred_fn(m, d.iloc[f])) ** 2
     return float(sq.mean()), float(sq.std(ddof=1) / np.sqrt(len(sq)))
 
 
-def select_degree(d, folds, kind="abrams_wb", max_deg=6):
-    rows = []
-    for deg in range(1, max_deg + 1):
-        X, _ = design(d, kind, deg)
-        fit = st.ols(st.add_intercept(X), d.y.to_numpy())
-        ic = st.gaussian_ic(fit["rss"], fit["n"], k=fit["q"] + 1)
-        cv, cv_se = cv_ols(d, kind, deg, folds)
-        rows.append({"degree": deg, "aic": float(ic["aic"]), "bic": float(ic["bic"]),
-                     "cv_mse": cv, "cv_se": cv_se, "r2": fit["r2"], "r2_adj": fit["r2_adj"]})
-    return rows
-
-
-# ---------------------------------------------------------------------------
-# Concept 3: ridge and lasso
-# ---------------------------------------------------------------------------
-def cv_penalized(d, kind, method, lams, folds, degree=1):
-    """Grouped K-fold CV MSE for each lambda. Standardization uses the training fold only."""
-    X, _ = design(d, kind, degree)
+def cv_penalized(d, folds, Xfun, method, lams):
+    X, _ = Xfun(d)
     y = d.y.to_numpy()
     err = np.zeros((len(lams), len(y)))
     for f in folds:
         tr = np.setdiff1d(np.arange(len(y)), f)
-        Ztr, Zte, *_ = st.standardize(X[tr], X[f])
         beta = None
-        for i, lam in enumerate(lams):               # large -> small lambda, warm starts
-            if method == "ridge":
-                b0, beta = st.ridge(Ztr, y[tr], lam)
-            else:
-                b0, beta = st.lasso(Ztr, y[tr], lam, beta_init=beta, tol=1e-6, max_iter=5000)
-            err[i, f] = (y[f] - (b0 + Zte @ beta)) ** 2
-    mse = err.mean(axis=1)
-    se = err.std(axis=1, ddof=1) / np.sqrt(len(y))
-    return mse, se
+        for i, lam in enumerate(lams):                       # large -> small, warm starts
+            m = penalized_fit(X[tr], y[tr], method, lam, beta)
+            beta = m["beta"]
+            err[i, f] = (y[f] - penalized_predict(m, X[f])) ** 2
+    return err.mean(1), err.std(1, ddof=1) / np.sqrt(len(y))
 
 
-def path(d, kind, method, lams, degree=1):
-    X, names = design(d, kind, degree)
-    Z, *_ = st.standardize(X)
-    y = d.y.to_numpy()
-    B, beta = [], None
-    for lam in lams:
-        if method == "ridge":
-            _, beta = st.ridge(Z, y, lam)
-        else:
-            _, beta = st.lasso(Z, y, lam, beta_init=beta, tol=1e-7, max_iter=5000)
-        B.append(beta.copy())
-    return np.array(B), names
+# ---------------------------------------------------------------------------
+# Diagnostics (L13) for the nonlinear law
+# ---------------------------------------------------------------------------
+def diagnostics(d, fit_full):
+    out = {}
+    # raw-scale linear fit: shows why we model log strength
+    Xl = st.add_intercept(linear_X(d))
+    raw = st.ols(Xl, d.strength.to_numpy())
+    out["n_neg_fitted_raw"] = int((raw["fitted"] < 0).sum())
 
+    def spread_ratio(fitted, resid):
+        q = np.quantile(fitted, [1 / 3, 2 / 3])
+        return float(resid[fitted >= q[1]].std() / resid[fitted <= q[0]].std())
 
-def fit_predict(train, test, kind, degree=1, method="ols", lam=None):
-    Xtr, names = design(train, kind, degree)
-    Xte, _ = design(test, kind, degree)
-    ytr = train.y.to_numpy()
-    if method == "ols":
-        fit = st.ols(st.add_intercept(Xtr), ytr)
-        return st.add_intercept(Xte) @ fit["beta"], fit, names
-    Ztr, Zte, *_ = st.standardize(Xtr, Xte)
-    if method == "ridge":
-        b0, beta = st.ridge(Ztr, ytr, lam)
-    else:
-        b0, beta = st.lasso(Ztr, ytr, lam, tol=1e-7, max_iter=20_000)
-    return b0 + Zte @ beta, {"beta": beta, "b0": b0}, names
+    out["spread_ratio_raw"] = spread_ratio(raw["fitted"], raw["resid"])
+    out["spread_ratio_law"] = spread_ratio(fit_full["fitted"], fit_full["resid"])
+    # leverage from the linearized model: H = J (J^T J)^{-1} J^T at the optimum
+    J = law_full_jac(law_X(d), fit_full["theta"])
+    h = st.hat_diag(J)
+    cook = st.cooks_distance(fit_full["resid"], h, fit_full["sigma2"], fit_full["k"])
+    out["max_cook"] = float(cook.max())
+    out["n_cook_gt_4n"] = int((cook > 4 / len(h)).sum())
+    sr = fit_full["resid"] / np.sqrt(fit_full["sigma2"] * (1 - h))
+    osm, osr = stats.probplot(sr, dist="norm", fit=False)
+    out["qq_corr"] = float(np.corrcoef(osm, osr)[0, 1])
+    # correlation of the parameter estimates (collinearity, L13)
+    cov = fit_full["cov"]
+    corr = cov / np.sqrt(np.outer(np.diag(cov), np.diag(cov)))
+    out["max_param_corr"] = float(np.max(np.abs(corr - np.eye(len(corr)))))
+    Zq, *_ = st.standardize(quad_X(d)[0])
+    out["kappa_quadratic"] = st.condition_number(st.add_intercept(Zq))
+    return out, raw, h, cook, sr
 
 
 # ---------------------------------------------------------------------------
 # Figures
 # ---------------------------------------------------------------------------
-def fig_diagnostics(d, raw, lg, h, cook, sr):
+def fig_diagnostics(raw, fit, h, cook, sr):
     ps.apply()
-    fig, axes = plt.subplots(1, 4, figsize=(13, 3.1))
+    fig, axes = plt.subplots(1, 3, figsize=(11, 3.1))
     ax = axes[0]
     ax.scatter(raw["fitted"], raw["resid"], s=7, color=ps.GREY, alpha=0.6, lw=0)
     ax.axhline(0, color=ps.INK, lw=1)
-    ax.set(title="(a) Raw MPa: curved, fitted < 0", xlabel="Fitted strength (MPa)", ylabel="Residual (MPa)")
+    ax.set(title="(a) Linear model, raw MPa", xlabel="Fitted strength (MPa)", ylabel="Residual (MPa)")
     ax = axes[1]
-    ax.scatter(lg["fitted"], lg["resid"], s=7, color=ps.BLUE, alpha=0.6, lw=0)
+    big = cook > 4 / len(cook)
+    ax.scatter(fit["fitted"][~big], fit["resid"][~big], s=7, color=ps.BLUE, alpha=0.6, lw=0)
+    ax.scatter(fit["fitted"][big], fit["resid"][big], s=10, color=ps.ORANGE, lw=0)
     ax.axhline(0, color=ps.INK, lw=1)
-    ax.set(title="(b) log MPa: no trend", xlabel="Fitted log strength", ylabel="Residual")
+    ax.set(title="(b) Nonlinear law, log MPa", xlabel="Fitted log strength", ylabel="Residual")
     ax = axes[2]
     osm, osr = stats.probplot(sr, dist="norm", fit=False)
     ax.scatter(osm, osr, s=7, color=ps.BLUE, alpha=0.6, lw=0)
     lim = [min(osm.min(), osr.min()), max(osm.max(), osr.max())]
     ax.plot(lim, lim, color=ps.INK, lw=1)
-    ax.set(title="(c) Normal Q-Q (log model)", xlabel="Theoretical quantile", ylabel="Studentized residual")
-    ax = axes[3]
-    big = cook > 4 / len(cook)
-    ax.scatter(h[~big], sr[~big], s=7, color=ps.GREY, alpha=0.6, lw=0, label="Cook's D <= 4/n")
-    ax.scatter(h[big], sr[big], s=12, color=ps.ORANGE, lw=0, label="Cook's D > 4/n")
-    ax.axvline(2 * h.mean(), color=ps.INK2, ls="--", lw=1)
-    ax.set(title="(d) Leverage vs residual", xlabel=r"Leverage $h_{ii}$", ylabel="Studentized residual")
-    ax.legend(fontsize=7.5, loc="lower right")
+    ax.set(title="(c) Normal Q-Q, nonlinear law", xlabel="Theoretical quantile", ylabel="Studentized residual")
     fig.tight_layout()
     ps.save(fig, FIG / "C1_diagnostics")
 
 
-def fig_degree(rows):
+def fig_law(d, fit):
+    """(a) strength vs w/b at several ages; (b) strength gain over time by binder."""
     ps.apply()
-    fig, axes = plt.subplots(1, 2, figsize=(8.6, 2.9))
-    deg = [r["degree"] for r in rows]
+    fig, axes = plt.subplots(1, 2, figsize=(10.5, 3.5))
     ax = axes[0]
-    aic = np.array([r["aic"] for r in rows]); bic = np.array([r["bic"] for r in rows])
-    ax.plot(deg, aic - aic.min(), "o-", color=ps.BLUE, label="AIC")
-    ax.plot(deg, bic - bic.min(), "s-", color=ps.ORANGE, label="BIC")
-    ax.set(xlabel=r"Degree $d$ of log-age polynomial", ylabel="Criterion minus its minimum",
-           title="(a) Information criteria")
-    ax.legend()
-    ax = axes[1]
-    cv = np.array([r["cv_mse"] for r in rows]); se = np.array([r["cv_se"] for r in rows])
-    ax.errorbar(deg, cv, yerr=se, fmt="o-", color=ps.AQUA, capsize=3)
-    ax.set(xlabel=r"Degree $d$", ylabel="CV MSE of log strength",
-           title=f"(b) Grouped {K}-fold CV (+/- 1 SE)")
-    for a in axes:
-        a.set_xticks(deg)
-    fig.tight_layout()
-    ps.save(fig, FIG / "C2_degree_selection")
-
-
-def fig_paths(lams, Bl, names_l, sel_l, lams_q, lams_r, mse_r, lam_r, mse_l, lam_l, lam_l1se):
-    ps.apply()
-    fig, axes = plt.subplots(1, 2, figsize=(12, 3.6), gridspec_kw={"width_ratios": [1.45, 1]})
-    ax = axes[0]
-    ll = np.log10(lams)
-    highlight = {"w/b": ps.BLUE, "w/c": ps.ORANGE, "log age": ps.AQUA, "(log age)^2": ps.VIOLET}
-    for j, nm in enumerate(names_l):
-        hl = nm in highlight
-        ax.plot(ll, Bl[:, j], color=highlight.get(nm, ps.GREY), lw=2.2 if hl else 1.2,
-                alpha=1 if hl else 0.7, zorder=3 if hl else 2)
-    # direct labels for the highlighted variables; raw ingredient amounts share one label
-    x_lab = ll[-1] - 0.08
-    for j, nm in enumerate(names_l):
-        if nm in highlight:
-            ax.text(x_lab, Bl[-1, j], nm, ha="left", va="center", fontsize=8, color=ps.INK)
-    grey_end = [Bl[-1, j] for j, nm in enumerate(names_l) if nm not in highlight]
-    ax.text(x_lab, max(grey_end) + 0.03, "7 raw ingredient\namounts (grey)", ha="left",
-            va="bottom", fontsize=7.5, color=ps.INK2)
-    ax.axvline(np.log10(sel_l), color=ps.INK2, ls="--", lw=1)
-    ax.text(np.log10(sel_l), ax.get_ylim()[1], r" $\lambda_{CV}$", va="top", fontsize=8.5)
-    ax.set_xlim(ll[0], ll[-1] - 0.75)
-    ax.set(xlabel=r"$\log_{10}\lambda$  (penalty weakens to the right)",
-           ylabel=r"Standardized coefficient $\hat\beta_j$",
-           title="(a) Lasso path: raw amounts and ratios compete")
-    ax = axes[1]
-    ax.plot(np.log10(lams_r), mse_r, color=ps.ORANGE, label="Ridge")
-    ax.plot(np.log10(lams_q), mse_l, color=ps.BLUE, label="Lasso")
-    ax.axvline(np.log10(lam_r), color=ps.ORANGE, ls=":", lw=1.2)
-    ax.axvline(np.log10(lam_l), color=ps.BLUE, ls=":", lw=1.2)
-    ax.axvline(np.log10(lam_l1se), color=ps.BLUE, ls="--", lw=1.2)
-    ax.text(np.log10(lam_l1se), ax.get_ylim()[1], " lasso 1-SE", va="top", fontsize=8)
-    ax.invert_xaxis()
-    ax.set(xlabel=r"$\log_{10}\lambda$", ylabel="Grouped CV MSE of log strength",
-           title=r"(b) $\lambda$ by grouped 10-fold CV, 44 quadratic terms")
-    ax.legend(fontsize=8, loc="center left")
-    fig.tight_layout()
-    ps.save(fig, FIG / "C3_regularization")
-
-
-def fig_abrams_curves(d, fit, degree):
-    ps.apply()
-    fig, ax = plt.subplots(figsize=(6.2, 3.3))
     ages = [3, 7, 28, 90, 365]
-    cols = ["#9dc8f7", "#519ced", "#257de0", "#1757ac", "#0e3d7e"]
-    wb = np.linspace(d.wb.min(), d.wb.max(), 100)
-    for a, c in zip(ages, cols):
-        sub = d[d.age == a] if a != 90 else d[d.age.isin([90, 91])]
-        ax.scatter(sub.wb, sub.strength, s=8, color=c, alpha=0.55, lw=0)
-        wa = np.linspace(sub.wb.min(), sub.wb.max(), 100)      # no extrapolation
-        g = pd.DataFrame({"wb": wa, "log_age": np.log(a)})
-        X, _ = design(g, "abrams_wb", degree)
-        ax.plot(wa, np.exp(st.add_intercept(X) @ fit["beta"]), color=c, lw=2)
-        ax.text(wa[0] - 0.01, np.exp(st.add_intercept(X[:1]) @ fit["beta"])[0], f"{a} d",
-                ha="right", va="center", fontsize=8, color=ps.INK)
-    ax.set_xlim(d.wb.min() - 0.07, d.wb.max() + 0.02)
-    ax.set(xlabel="Water / binder ratio  w/b", ylabel="Compressive strength (MPa)",
-           title="Fitted Abrams-type curves by curing age (points: data at that age)")
+    cols = ["#c7dcf5", "#8fbbeb", "#257de0", "#1a5aa6", "#0e3266"]
+    for age, col in zip(ages, cols):
+        sub = d[d.age == age]
+        ax.scatter(sub.wb, sub.strength, s=9, color=col, alpha=0.45, lw=0)
+        w = np.linspace(0.25, 0.9, 100)
+        X = np.column_stack([w, 0 * w, 0 * w, 0 * w + d.sp10.mean(), 0 * w + age])
+        ax.plot(w, np.exp(law_full(X, fit["theta"])), color=col, lw=2.2, label=f"{age} days")
+    ax.set(xlabel="Water / binder ratio", ylabel="Strength (MPa)", ylim=(0, 90),
+           title="(a) Abrams' law: exponential fall with w/b")
+    ax.legend(ncol=2, fontsize=8)
+    ax = axes[1]
+    t = np.geomspace(1, 365, 200)
+    for lab, s, a, col in [("All cement", 0, 0, ps.INK), ("30% slag", .3, 0, ps.BLUE), ("30% fly ash", 0, .3, ps.ORANGE)]:
+        X = np.column_stack([0 * t + 0.5, 0 * t + s, 0 * t + a, 0 * t + d.sp10.mean(), t])
+        ax.plot(t, np.exp(law_full(X, fit["theta"])), color=col, lw=2.4, label=lab)
+    ax.set_xscale("log")
+    ax.set_xticks([1, 3, 7, 28, 90, 365], ["1", "3", "7", "28", "90", "365"])
+    ax.set(xlabel="Age (days, log scale)", ylabel="Predicted strength (MPa)",
+           title="(b) Strength gain at w/b = 0.5")
+    ax.legend()
     fig.tight_layout()
-    ps.save(fig, FIG / "C4_abrams_curves")
+    ps.save(fig, FIG / "C2_law")
+
+
+def fig_gam(d, gfit, cvrows, lam, fit_law_):
+    ps.apply()
+    fig, axes = plt.subplots(1, 4, figsize=(13, 3.0))
+    th = fit_law_["theta"]
+    for k, ax in enumerate(axes[:3]):
+        col, lab, lo, hi = GAM_TERMS[k]
+        x = np.linspace(lo, hi, 200)
+        B = st.bspline_basis(x, lo, hi, n_inner=N_INNER)
+        s = st.gam_term(gfit, k, B)
+        ax.plot(x if col != "log_age" else np.exp(x), s, color=ps.BLUE, lw=2.4, label="GAM (spline)")
+        # the law's implied shape for the same input (centred at the data mean)
+        if col == "wb":
+            law_s = -th[1] * x
+            law_s -= np.mean(-th[1] * d.wb)
+        elif col == "log_age":
+            c0 = np.exp(th[5])
+            law_s = x - np.log(c0 + np.exp(x))
+            law_s -= np.mean(d.log_age - np.log(c0 + d.age))
+        else:
+            law_s = None
+        if law_s is not None:
+            ax.plot(x if col != "log_age" else np.exp(x), law_s, color=ps.ORANGE, lw=1.8, ls="--", label="Nonlinear law")
+        ax.set(title=f"({'abc'[k]}) {lab}", ylabel="Effect on log strength" if k == 0 else None)
+        if col == "log_age":
+            ax.set_xscale("log")
+            ax.set_xticks([1, 7, 28, 90, 365], ["1", "7", "28", "90", "365"])
+            ax.set_xlabel("days")
+        if k == 0:
+            ax.legend(fontsize=8)
+    ax = axes[3]
+    lams = [r["lam"] for r in cvrows]
+    cv = np.array([r["cv_mse"] for r in cvrows]); se = np.array([r["cv_se"] for r in cvrows])
+    ax.errorbar(lams, cv, yerr=se, fmt="o-", color=ps.AQUA, capsize=2, ms=4)
+    ax.axvline(lam, color=ps.INK2, ls="--", lw=1)
+    ax.set_xscale("log")
+    ax.set(title="(d) Choosing smoothness by CV", xlabel=r"Penalty $\lambda$ (bigger = smoother)", ylabel="CV MSE")
+    fig.tight_layout()
+    ps.save(fig, FIG / "C3_gam")
 
 
 def fig_comparison(rows):
     ps.apply()
-    fig, ax = plt.subplots(figsize=(6.4, 3.0))
+    fig, ax = plt.subplots(figsize=(7.8, 3.2))
     labels = [r["label"] for r in rows]
-    cv = [np.sqrt(r["cv_mse"]) for r in rows]
-    te = [r["test_rmse"] for r in rows]
     y = np.arange(len(rows))[::-1]
-    ax.barh(y + 0.19, cv, height=0.36, color=ps.BLUE, label="Grouped CV (training mixtures)")
-    ax.barh(y - 0.19, te, height=0.36, color=ps.ORANGE, label="Held-out mixtures (test)")
-    for yy, c, t in zip(y, cv, te):
-        ax.text(max(c, t) + 0.004, yy, f"test {t:.3f}", va="center", fontsize=8)
-    ax.set_yticks(y, labels, fontsize=8.5)
-    ax.set_xlabel("Root mean squared error of log strength")
-    ax.set_xlim(0, 0.39)
+    ax.barh(y, [100 * r["test_mape"] for r in rows], color=[r["color"] for r in rows], height=0.62)
+    for yi, r in zip(y, rows):
+        ax.text(100 * r["test_mape"] + 0.3, yi, f"{100 * r['test_mape']:.1f}%", va="center", fontsize=9)
+    ax.set_yticks(y, labels)
+    ax.set(xlabel="Typical % error on held-out mixtures", title="Prediction error on unseen mixtures")
     ax.grid(axis="y", visible=False)
-    ax.legend(fontsize=7.5, loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=2)
-    ax.set_title("Out-of-sample error by model")
     fig.tight_layout()
-    ps.save(fig, FIG / "C5_model_comparison")
+    ps.save(fig, FIG / "C4_comparison")
+
+
+def fig_lasso_path(lams, Bl, names, lam_sel):
+    ps.apply()
+    fig, ax = plt.subplots(figsize=(7.5, 3.4))
+    ll = np.log10(lams)
+    hl = {"w/b": ps.BLUE, "w/c": ps.ORANGE, "log age": ps.AQUA, "(log age)^2": ps.VIOLET}
+    for j, nm in enumerate(names):
+        ax.plot(ll, Bl[:, j], color=hl.get(nm, ps.GREY), lw=2.2 if nm in hl else 1.1,
+                alpha=1 if nm in hl else 0.7, label=nm if nm in hl else None)
+    ax.axvline(np.log10(lam_sel), color=ps.INK2, ls="--", lw=1)
+    ax.invert_xaxis()
+    ax.set(xlabel=r"$\log_{10}\lambda$  (strict $\rightarrow$ free)", ylabel="Standardized coefficient",
+           title="Lasso path: w/b enters first")
+    ax.legend(fontsize=8.5)
+    fig.tight_layout()
+    ps.save(fig, FIG / "C5_lasso_path")
 
 
 # ---------------------------------------------------------------------------
@@ -402,193 +406,187 @@ def main():
     d = load()
     train, test = split_by_mixture(d, rng)
     folds = st.kfold_indices(len(train), K=K, rng=rng, groups=train.mix.to_numpy())
+    ytr, yte = train.y.to_numpy(), test.y.to_numpy()
 
-    summary = {"n": len(d), "n_mix": int(d.mix.nunique()), "n_dup": int(d.duplicated(subset=ING + ["age", "strength"]).sum()),
+    summary = {"n": len(d), "n_mix": int(d.mix.nunique()),
+               "n_dup": int(d.duplicated(subset=ING + ["age", "strength"]).sum()),
                "n_multi_age_mix": int((d.groupby("mix").age.nunique() > 1).sum()),
                "n_train": len(train), "n_test": len(test),
                "n_mix_train": int(train.mix.nunique()), "n_mix_test": int(test.mix.nunique()),
-               "n_28": int((d.age == 28).sum()), "wb_min": float(d.wb.min()), "wb_max": float(d.wb.max()),
-               "strength_min": float(d.strength.min()), "strength_max": float(d.strength.max()),
-               "strength_mean": float(d.strength.mean()), "strength_sd": float(d.strength.std())}
+               "wb_min": float(d.wb.min()), "wb_max": float(d.wb.max()),
+               "strength_min": float(d.strength.min()), "strength_max": float(d.strength.max())}
 
-    # --- Concept 1: diagnostics (on the training mixtures) ---
-    diag, raw, lg, h, cook, sr = diagnostics(train)
-    fig_diagnostics(train, raw, lg, h, cook, sr)
+    # --- Concept 1: nonlinear law (L20) ---
+    law = fit_law(train, "full")
+    law_s = fit_law(train, "simple")
+    th, se = law["theta"], law["se"]
+    tss = float(((ytr - ytr.mean()) ** 2).sum())
+    law_r2 = 1 - law["rss"] / tss
+    law_s_r2 = 1 - law_s["rss"] / tss
+    ic_full = st.gaussian_ic(law["rss"], law["n"], law["k"] + 1)
+    ic_simple = st.gaussian_ic(law_s["rss"], law_s["n"], law_s["k"] + 1)
+    c0 = float(np.exp(th[5]))
+    days_half = {"cement": c0, "slag30": float(np.exp(th[5] + .3 * th[6])), "ash30": float(np.exp(th[5] + .3 * th[7]))}
 
-    # --- Concept 2: degree of the age polynomial ---
-    deg_rows = select_degree(train, folds)
-    d_aic = min(deg_rows, key=lambda r: r["aic"])["degree"]
-    d_bic = min(deg_rows, key=lambda r: r["bic"])["degree"]
-    best_cv = min(deg_rows, key=lambda r: r["cv_mse"])
-    # one-standard-error rule: smallest degree within 1 SE of the best CV error
-    d_cv1se = min(r["degree"] for r in deg_rows if r["cv_mse"] <= best_cv["cv_mse"] + best_cv["cv_se"])
-    D = d_bic
-    fig_degree(deg_rows)
+    def pct(share_idx, gamma_idx, share, t):
+        """% change vs all-cement at age t when `share` of the binder is replaced."""
+        X0 = np.array([[0.5, 0, 0, 0, t]])
+        X1 = np.array([[0.5, share if share_idx == 2 else 0, share if share_idx == 3 else 0, 0, t]])
+        return float(100 * (np.exp(law_full(X1, th) - law_full(X0, th))[0] - 1))
+    repl = {f"{nm}|{t}": pct(i, None, .3, t) for nm, i in [("slag", 2), ("ash", 3)] for t in (7, 28, 365)}
+    repl["slag|inf"] = float(100 * (np.exp(.3 * th[2]) - 1))
+    repl["ash|inf"] = float(100 * (np.exp(.3 * th[3]) - 1))
+    law_cv, law_cv_se = cv_errors(train, folds, lambda tr: fit_law(tr, "full"), lambda m, te: predict_law(m, te, "full"))
+    law_s_cv, law_s_cv_se = cv_errors(train, folds, lambda tr: fit_law(tr, "simple"), lambda m, te: predict_law(m, te, "simple"))
 
-    # Abrams law coefficients (law with chosen age curve), full training set
-    Xa, names_a = design(train, "abrams_wb", D)
-    law = st.ols(st.add_intercept(Xa), train.y.to_numpy())
-    t_wb = law["beta"][1] / law["se"][1]
-    # independent-observation check: 28-day tests, one per mixture
-    t28 = train[train.age == 28].drop_duplicates("mix")
-    f28 = st.ols(st.add_intercept(t28.wb.to_numpy()), t28.y.to_numpy())
-    # same law with w/c (Abrams' original)
-    Xc, _ = design(train, "abrams_wc", D)
-    law_wc = st.ols(st.add_intercept(Xc), train.y.to_numpy())
+    diag, raw, h, cook, sr = diagnostics(train, law)
+    fig_diagnostics(raw, law, h, cook, sr)
+    fig_law(train, law)
 
-    # binder-composition model: law + what replaces cement, and how that changes with age
-    Xp, names_p = design(train, "abrams_wb_plus", D)
-    plus = st.ols(st.add_intercept(Xp), train.y.to_numpy())
-    plus_coef = {nm: {"beta": float(bb), "se": float(se)}
-                 for nm, bb, se in zip(["intercept"] + names_p, plus["beta"], plus["se"])}
+    # --- baseline: linear regression (L11-L12) ---
+    lin = st.ols(st.add_intercept(linear_X(train)), ytr)
+    lin_wc = st.ols(st.add_intercept(linear_X(train, "wc")), ytr)
 
-    def replacement_effect(share_name, share, age):
-        """% change in strength when `share` of the binder is slag/ash instead of cement."""
-        la = np.log(age / 28.0)
-        b0 = plus_coef[share_name]["beta"] + plus_coef[f"{share_name} x log age"]["beta"] * la
-        return float(100 * (np.exp(b0 * share) - 1))
+    def lin_fit(tr, ratio="wb"):
+        return st.ols(st.add_intercept(linear_X(tr, ratio)), tr.y.to_numpy())
 
-    repl = {f"{nm}|{age}": replacement_effect(nm, 0.3, age)
-            for nm in ["slag share", "ash share"] for age in [7, 28, 365]}
+    lin_cv = cv_errors(train, folds, lin_fit, lambda m, te: st.add_intercept(linear_X(te)) @ m["beta"])
+    lin_wc_cv = cv_errors(train, folds, lambda tr: lin_fit(tr, "wc"),
+                          lambda m, te: st.add_intercept(linear_X(te, "wc")) @ m["beta"])
 
-    # --- Concept 3: lasso path on mixed features + ridge/lasso on quadratic expansion ---
-    lams_mixed = np.geomspace(600, 0.05, 70)
-    Bl, names_l = path(train, "mixed", "lasso", lams_mixed, degree=D)
-    # order in which variables enter the lasso path
+    # --- Concept 2: GAM with smoothing chosen by grouped CV (L21, L14) ---
+    gam_lams = np.geomspace(0.01, 1e4, 13)
+    gam_rows = []
+    for lam in gam_lams:
+        cv, cvse = cv_errors(train, folds, lambda tr: fit_gam(tr, lam), predict_gam)
+        g = fit_gam(train, lam)
+        gam_rows.append({"lam": float(lam), "cv_mse": cv, "cv_se": cvse, "edf": g["edf"]})
+    best = min(gam_rows, key=lambda r: r["cv_mse"])
+    gam_lam = best["lam"]
+    gfit = fit_gam(train, gam_lam)
+    gam_r2 = 1 - gfit["rss"] / tss
+    fig_gam(train, gfit, gam_rows, gam_lam, law)
+    # curvature check: how far is the w/b spline from a straight line (on the log scale)?
+    xw = np.linspace(0.3, 0.8, 50)
+    sw = st.gam_term(gfit, 0, st.bspline_basis(xw, *GAM_TERMS[0][2:], n_inner=N_INNER))
+    line = np.polyfit(xw, sw, 1)
+    wb_curv = float(np.max(np.abs(sw - np.polyval(line, xw))))
+    gam_curves = {}
+    for k, (col, lab, lo, hi) in enumerate(GAM_TERMS):
+        x = np.linspace(lo, hi, 60)
+        gam_curves[col] = {"label": lab, "x": x.round(4).tolist(),
+                           "s": st.gam_term(gfit, k, st.bspline_basis(x, lo, hi, n_inner=N_INNER)).round(4).tolist()}
+
+    # --- Concept 3: regularization (L16), lasso path on mixed features ---
+    Xm, names_m = mixed_X(train)
+    Zm, *_ = st.standardize(Xm)
+    lams_m = np.geomspace(600, 0.05, 70)
+    Bl, beta = [], None
+    for lam in lams_m:
+        _, beta = st.lasso(Zm, ytr, lam, beta_init=beta, tol=1e-7, max_iter=5000)
+        Bl.append(beta.copy())
+    Bl = np.array(Bl)
     entry = []
-    for j, nm in enumerate(names_l):
+    for j, nm in enumerate(names_m):
         nz = np.flatnonzero(np.abs(Bl[:, j]) > 1e-10)
-        entry.append((float(lams_mixed[nz[0]]) if len(nz) else 0.0, nm))
+        entry.append((float(lams_m[nz[0]]) if len(nz) else 0.0, nm))
     entry.sort(reverse=True)
-    mse_mixed, se_mixed = cv_penalized(train, "mixed", "lasso", lams_mixed, folds, degree=D)
-    lam_mixed = float(lams_mixed[np.argmin(mse_mixed)])
-    Bsel = Bl[np.argmin(mse_mixed)]
+    mse_m, _ = cv_penalized(train, folds, mixed_X, "lasso", lams_m)
+    lam_m = float(lams_m[np.argmin(mse_m)])
+    fig_lasso_path(lams_m, Bl, names_m, lam_m)
 
     lams_q = np.geomspace(1000, 0.05, 30)
-    lams_r = np.geomspace(1000, 1e-4, 50)          # ridge is closed form: a wider grid is cheap
-    mse_r, se_r = cv_penalized(train, "quadratic", "ridge", lams_r, folds)
-    mse_l, se_l = cv_penalized(train, "quadratic", "lasso", lams_q, folds)
-    lam_r = float(lams_r[np.argmin(mse_r)])
-    lam_l = float(lams_q[np.argmin(mse_l)])
-    # one-standard-error rule: largest lambda whose CV error is within 1 SE of the minimum
-    i_min = int(np.argmin(mse_l))
-    lam_l1se = float(lams_q[np.flatnonzero(mse_l <= mse_l[i_min] + se_l[i_min])[0]])
-    fig_paths(lams_mixed, Bl, names_l, lam_mixed, lams_q, lams_r, mse_r, lam_r, mse_l, lam_l, lam_l1se)
+    lams_r = np.geomspace(1000, 1e-4, 50)
+    mse_r, se_r = cv_penalized(train, folds, quad_X, "ridge", lams_r)
+    mse_l, se_l = cv_penalized(train, folds, quad_X, "lasso", lams_q)
+    lam_r, lam_l = float(lams_r[np.argmin(mse_r)]), float(lams_q[np.argmin(mse_l)])
 
-    # --- Model comparison on held-out mixtures ---
-    specs = [("Abrams w/c + age", "abrams_wc", D, "ols", None),
-             ("Abrams w/b + age", "abrams_wb", D, "ols", None),
-             ("w/b + binder mix + age", "abrams_wb_plus", D, "ols", None),
-             ("7 ingredients + age", "ingredients", D, "ols", None),
-             ("Quadratic (44 terms), OLS", "quadratic", 1, "ols", None),
-             ("Quadratic, ridge", "quadratic", 1, "ridge", lam_r),
-             ("Quadratic, lasso", "quadratic", 1, "lasso", lam_l),
-             ("Quadratic, lasso (1-SE)", "quadratic", 1, "lasso", lam_l1se)]
+    # --- held-out comparison ---
+    Xq_tr, _ = quad_X(train); Xq_te, _ = quad_X(test)
+    ridge_m = penalized_fit(Xq_tr, ytr, "ridge", lam_r)
+    lasso_m = penalized_fit(Xq_tr, ytr, "lasso", lam_l)
+    preds = {
+        "Linear: water/cement + age (L12)": (st.add_intercept(linear_X(test, "wc")) @ lin_wc["beta"], lin_wc_cv, 4, ps.GREY),
+        "Linear: water/binder + age (L12)": (st.add_intercept(linear_X(test)) @ lin["beta"], lin_cv, 4, ps.GREY),
+        "Nonlinear law, 3 parameters (L20)": (predict_law(law_s, test, "simple"), (law_s_cv, law_s_cv_se), 3, ps.ORANGE),
+        "Nonlinear law + binder, 8 parameters (L20)": (predict_law(law, test, "full"), (law_cv, law_cv_se), 8, ps.ORANGE),
+        "Additive splines, GAM (L21)": (predict_gam(gfit, test), (best["cv_mse"], best["cv_se"]), round(gfit["edf"], 1), ps.BLUE),
+        "44-term quadratic + ridge (L16)": (penalized_predict(ridge_m, Xq_te), (float(mse_r.min()), float(se_r[np.argmin(mse_r)])), 45, "#b9bec6"),
+        "44-term quadratic + lasso (L16)": (penalized_predict(lasso_m, Xq_te), (float(mse_l.min()), float(se_l[np.argmin(mse_l)])),
+                                           int((np.abs(lasso_m["beta"]) > 1e-10).sum()) + 1, "#b9bec6"),
+    }
     comp = []
-    for label, kind, deg, method, lam in specs:
-        if method == "ols":
-            cv, cv_se = cv_ols(train, kind, deg, folds)
-            Xk, _ = design(train, kind, deg)
-            fk = st.ols(st.add_intercept(Xk), train.y.to_numpy())
-            ic = st.gaussian_ic(fk["rss"], fk["n"], fk["q"] + 1)
-            n_par, aic, bic = fk["q"], float(ic["aic"]), float(ic["bic"])
-        else:
-            m, s = (mse_r, se_r) if method == "ridge" else (mse_l, se_l)
-            grid = lams_r if method == "ridge" else lams_q
-            i = int(np.flatnonzero(grid == lam)[0]); cv, cv_se = float(m[i]), float(s[i])
-            n_par, aic, bic = None, None, None
-        pred, fitk, _ = fit_predict(train, test, kind, deg, method, lam)
-        resid = test.y.to_numpy() - pred
-        n_nonzero = int((np.abs(fitk["beta"]) > 1e-10).sum()) if method == "lasso" else None
-        comp.append({"label": label, "kind": kind, "method": method, "cv_mse": cv, "cv_se": cv_se,
-                     "test_rmse": float(np.sqrt((resid ** 2).mean())),
-                     "test_mape": float(np.mean(np.abs(np.expm1(-resid)))),     # |f_hat - f| / f
-                     "n_params": n_par, "aic": aic, "bic": bic, "n_nonzero": n_nonzero})
+    for label, (pred, (cv, cvse), npar, colr) in preds.items():
+        r = yte - pred
+        comp.append({"label": label, "cv_mse": cv, "cv_se": cvse, "n_params": npar,
+                     "test_rmse": float(np.sqrt((r ** 2).mean())),
+                     "test_mape": float(np.mean(np.abs(np.expm1(-r)))), "color": colr})
     fig_comparison(comp)
-    fig_abrams_curves(train, law, D)
 
-    # share of log-strength variance explained by the two-variable law
-    tss = ((train.y - train.y.mean()) ** 2).sum()
-    results = {"summary": summary, "diagnostics": diag, "degree_rows": deg_rows,
-               "d_aic": d_aic, "d_bic": d_bic, "d_cv": best_cv["degree"], "d_cv1se": d_cv1se, "D": D,
-               "law": {"names": ["intercept"] + names_a, "beta": law["beta"].tolist(),
-                       "se": law["se"].tolist(), "r2": law["r2"], "t_wb": float(t_wb),
-                       "sigma": float(np.sqrt(law["sigma2"]))},
-               "law_wc_r2": law_wc["r2"],
-               "law28": {"n": f28["n"], "beta": f28["beta"].tolist(), "se": f28["se"].tolist(), "r2": f28["r2"]},
-               "lasso_entry_order": entry, "lam_mixed": lam_mixed,
-               "lasso_mixed_selected": {nm: float(b) for nm, b in zip(names_l, Bsel)},
-               "plus": {"coef": plus_coef, "r2": plus["r2"]}, "replacement30": repl,
-               "lam_ridge": lam_r, "lam_lasso": lam_l, "lam_lasso_1se": lam_l1se,
-               "comparison": comp}
+    results = {
+        "summary": summary, "diagnostics": diag,
+        "law": {"names": LAW_FULL, "theta": th.tolist(), "se": se.tolist(), "r2": law_r2,
+                "sigma": float(np.sqrt(law["sigma2"])), "aic": float(ic_full["aic"]), "bic": float(ic_full["bic"]),
+                "iterations": law["iterations"], "days_half": days_half, "replacement30": repl,
+                "cv_mse": law_cv},
+        "law_simple": {"names": LAW_SIMPLE, "theta": law_s["theta"].tolist(), "se": law_s["se"].tolist(),
+                       "r2": law_s_r2, "aic": float(ic_simple["aic"]), "bic": float(ic_simple["bic"]), "cv_mse": law_s_cv},
+        "linear": {"beta": lin["beta"].tolist(), "se": lin["se"].tolist(), "r2": lin["r2"], "r2_wc": lin_wc["r2"]},
+        "gam": {"lam": gam_lam, "edf": gfit["edf"], "r2": gam_r2, "rows": gam_rows, "wb_curvature": wb_curv,
+                "curves": gam_curves},
+        "lasso_entry_order": entry, "lam_mixed": lam_m, "lam_ridge": lam_r, "lam_lasso": lam_l,
+        "comparison": comp,
+    }
     (RES / "concrete_results.json").write_text(json.dumps(results, indent=2))
     write_macros(results)
-    print(json.dumps({k: v for k, v in results.items() if k not in ("degree_rows",)}, indent=1)[:6000])
-    for r in deg_rows:
-        print(r)
+    print(json.dumps({k: v for k, v in results.items() if k not in ("gam",)}, indent=1)[:5000])
+    print("GAM", gam_lam, gfit["edf"], gam_r2, "wb curvature", wb_curv)
 
 
 def write_macros(r):
     """Every number quoted in the report, as LaTeX macros (no hand-copied numbers)."""
-    s, dg, law, comp = r["summary"], r["diagnostics"], r["law"], {c["label"]: c for c in r["comparison"]}
+    s, dg, L, Ls, G = r["summary"], r["diagnostics"], r["law"], r["law_simple"], r["gam"]
+    comp = {c["label"]: c for c in r["comparison"]}
     m = {}
     m["NObs"] = f"{s['n']:,}"; m["NMix"] = s["n_mix"]; m["NMultiAge"] = s["n_multi_age_mix"]
-    m["NTrain"] = s["n_train"]; m["NTest"] = s["n_test"]
-    m["NMixTrain"] = s["n_mix_train"]; m["NMixTest"] = s["n_mix_test"]; m["NDup"] = s["n_dup"]
+    m["NTrain"] = s["n_train"]; m["NTest"] = s["n_test"]; m["NDup"] = s["n_dup"]
+    m["NMixTrain"] = s["n_mix_train"]; m["NMixTest"] = s["n_mix_test"]
     m["StrMin"] = f"{s['strength_min']:.1f}"; m["StrMax"] = f"{s['strength_max']:.1f}"
     m["WBmin"] = f"{s['wb_min']:.2f}"; m["WBmax"] = f"{s['wb_max']:.2f}"
-    m["MixTotal"] = f"{dg['mix_total_mean']:,.0f}"; m["MixTotalSD"] = f"{dg['mix_total_sd']:.0f}"
-    m["NNegRaw"] = dg["n_neg_fitted_raw"]
-    pc = r["plus"]["coef"]
-    m["PlusRsq"] = f"{r['plus']['r2']:.3f}"
-    for key, nm in [("Slag", "slag share"), ("Ash", "ash share"), ("SP", "superplast."),
-                    ("SlagAge", "slag share x log age"), ("AshAge", "ash share x log age"),
-                    ("WBAge", "w/b x log age"), ("WBplus", "w/b")]:
-        m[f"Beta{key}"] = f"{pc[nm]['beta']:.2f}"; m[f"Se{key}"] = f"{pc[nm]['se']:.2f}"
-        m[f"T{key}"] = f"{pc[nm]['beta'] / pc[nm]['se']:.1f}"
-    m["BetaSP"] = f"{pc['superplast.']['beta']:.4f}"; m["SeSP"] = f"{pc['superplast.']['se']:.4f}"
-    rp = r["replacement30"]
-    for key, nm in [("Slag", "slag share"), ("Ash", "ash share")]:
-        for age, w in [(7, "Seven"), (28, "TwentyEight"), (365, "Year")]:
-            m[f"Repl{key}{w}"] = f"{rp[nm + '|' + str(age)]:+.0f}"
-    law_b = r["law"]["beta"]; law_se = r["law"]["se"]
-    m["WBlo"] = f"{law_b[1] - 1.96 * law_se[1]:.2f}"; m["WBhi"] = f"{law_b[1] + 1.96 * law_se[1]:.2f}"
-    m["AbramsB"] = f"{np.exp(-law_b[1]):.1f}"
-    m["GammaOne"] = f"{law_b[2]:.3f}"; m["GammaTwo"] = f"{law_b[3]:.3f}"
-    m["SeGammaOne"] = f"{law_se[2]:.3f}"; m["SeGammaTwo"] = f"{law_se[3]:.3f}"
-    m["LawAIC"] = f"{min(rr['aic'] for rr in r['degree_rows']):.1f}"
-    m["SpreadRaw"] = f"{dg['spread_ratio_raw']:.2f}"; m["SpreadLog"] = f"{dg['spread_ratio_log']:.2f}"
-    m["QQcorr"] = f"{dg['qq_corr']:.3f}"; m["NHighLev"] = dg["n_high_leverage"]
-    m["NCook"] = dg["n_cook_gt_4n"]; m["MaxCook"] = f"{dg['max_cook']:.3f}"
-    m["KappaLaw"] = f"{dg['kappa_abrams_wb']:.1f}"; m["KappaIng"] = f"{dg['kappa_ingredients']:,.0f}"
+    th, se = L["theta"], L["se"]
+    for i, key in enumerate(["LogA", "K", "DSlag", "DAsh", "BSP", "GZero", "GSlag", "GAsh"]):
+        m[f"Th{key}"] = f"{th[i]:.2f}"; m[f"Se{key}"] = f"{se[i]:.2f}"; m[f"T{key}"] = f"{th[i] / se[i]:.1f}"
+    m["AUlt"] = f"{np.exp(th[0]):.0f}"
+    m["PctPerTenth"] = f"{100 * (1 - np.exp(-0.1 * th[1])):.0f}"
+    m["LawRsq"] = f"{L['r2']:.3f}"; m["LawSigma"] = f"{L['sigma']:.3f}"; m["LawIter"] = L["iterations"]
+    m["SimpleRsq"] = f"{Ls['r2']:.3f}"; m["LinRsq"] = f"{r['linear']['r2']:.3f}"; m["LinWCRsq"] = f"{r['linear']['r2_wc']:.3f}"
+    m["LawAIC"] = f"{L['aic']:.0f}"; m["SimpleAIC"] = f"{Ls['aic']:.0f}"
+    m["LawBIC"] = f"{L['bic']:.0f}"; m["SimpleBIC"] = f"{Ls['bic']:.0f}"
+    dh = L["days_half"]
+    m["DaysCement"] = f"{dh['cement']:.1f}"; m["DaysSlag"] = f"{dh['slag30']:.1f}"; m["DaysAsh"] = f"{dh['ash30']:.1f}"
+    rp = L["replacement30"]
+    for nm, key in [("slag", "Slag"), ("ash", "Ash")]:
+        for t, w in [("7", "Seven"), ("28", "TwentyEight"), ("365", "Year"), ("inf", "Inf")]:
+            m[f"Repl{key}{w}"] = f"{rp[nm + '|' + t]:+.0f}"
+    m["NNegRaw"] = dg["n_neg_fitted_raw"]; m["SpreadRaw"] = f"{dg['spread_ratio_raw']:.2f}"
+    m["SpreadLaw"] = f"{dg['spread_ratio_law']:.2f}"; m["QQcorr"] = f"{dg['qq_corr']:.3f}"
+    m["MaxCook"] = f"{dg['max_cook']:.3f}"; m["NCook"] = dg["n_cook_gt_4n"]
+    m["MaxCorr"] = f"{dg['max_param_corr']:.2f}"
     m["KappaQuad"] = f"{dg['kappa_quadratic']:.1e}".replace("e+0", r"\times10^{").replace("e+", r"\times10^{") + "}"
-    m["DAIC"] = r["d_aic"]; m["DBIC"] = r["d_bic"]; m["DCV"] = r["d_cv"]; m["DCVse"] = r["d_cv1se"]; m["Dsel"] = r["D"]
-    m["BetaWB"] = f"{law['beta'][1]:.2f}"; m["SeWB"] = f"{law['se'][1]:.2f}"; m["TWB"] = f"{law['t_wb']:.1f}"
-    m["LawRsq"] = f"{law['r2']:.3f}"; m["LawWCRsq"] = f"{r['law_wc_r2']:.3f}"; m["LawSigma"] = f"{law['sigma']:.3f}"
-    m["StrengthFactor"] = f"{np.exp(-law['beta'][1] * 0.1):.2f}"      # strength multiplier per -0.1 w/b
-    m["PctPerTenth"] = f"{(1 - np.exp(law['beta'][1] * 0.1)) * 100:.0f}"
-    m["NTwentyEight"] = r["law28"]["n"]; m["BetaWBtwentyEight"] = f"{r['law28']['beta'][1]:.2f}"
-    m["SeWBtwentyEight"] = f"{r['law28']['se'][1]:.2f}"; m["RsqTwentyEight"] = f"{r['law28']['r2']:.3f}"
-    m["LamMixed"] = f"{r['lam_mixed']:.2f}"; m["LamRidge"] = f"{r['lam_ridge']:.3g}"; m["LamLasso"] = f"{r['lam_lasso']:.3f}"
+    m["GamLam"] = f"{G['lam']:.3g}"; m["GamEDF"] = f"{G['edf']:.1f}"; m["GamRsq"] = f"{G['r2']:.3f}"
+    m["WBCurv"] = f"{G['wb_curvature']:.3f}"
     m["FirstEntry"] = r["lasso_entry_order"][0][1]; m["SecondEntry"] = r["lasso_entry_order"][1][1]
-    m["NZLasso"] = comp["Quadratic, lasso"]["n_nonzero"]
-    gap = (comp["Abrams w/b + age"]["test_rmse"] - comp["w/b + binder mix + age"]["test_rmse"]) / \
-          (comp["Abrams w/b + age"]["test_rmse"] - min(c["test_rmse"] for c in comp.values()))
-    m["GapShare"] = f"{100 * gap:.0f}"
-    m["NZLassoSE"] = comp["Quadratic, lasso (1-SE)"]["n_nonzero"]
-    m["LamLassoSE"] = f"{r['lam_lasso_1se']:.2f}"
-    keymap = {"Abrams w/c + age": "WC", "Abrams w/b + age": "WB", "w/b + binder mix + age": "WBplus",
-              "7 ingredients + age": "Ing", "Quadratic (44 terms), OLS": "QuadOLS",
-              "Quadratic, ridge": "Ridge", "Quadratic, lasso": "Lasso",
-              "Quadratic, lasso (1-SE)": "LassoSE"}
+    m["LamRidge"] = f"{r['lam_ridge']:.3g}"; m["LamLasso"] = f"{r['lam_lasso']:.3f}"
+    keymap = {"Linear: water/cement + age (L12)": "WC", "Linear: water/binder + age (L12)": "WB",
+              "Nonlinear law, 3 parameters (L20)": "Simple", "Nonlinear law + binder, 8 parameters (L20)": "Law",
+              "Additive splines, GAM (L21)": "Gam", "44-term quadratic + ridge (L16)": "Ridge",
+              "44-term quadratic + lasso (L16)": "Lasso"}
     for lab, key in keymap.items():
         c = comp[lab]
         m[f"CV{key}"] = f"{np.sqrt(c['cv_mse']):.3f}"
         m[f"Test{key}"] = f"{c['test_rmse']:.3f}"
         m[f"Mape{key}"] = f"{100 * c['test_mape']:.1f}"
-        if c["bic"] is not None:
-            m[f"BIC{key}"] = f"{c['bic']:.0f}"; m[f"AIC{key}"] = f"{c['aic']:.0f}"
-            m[f"P{key}"] = c["n_params"]
+        m[f"P{key}"] = c["n_params"]
     lines = ["% Auto-generated by src/concrete_analysis.py -- do not edit by hand."]
     for k, v in m.items():
         assert k.isalpha(), k

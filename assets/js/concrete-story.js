@@ -1,6 +1,6 @@
-/* Mission 02 story page. Screens 2-5 and 7 are fitted in the browser from data/concrete.csv;
-   the held-out comparison (screen 6) and the model-selection table come from the Python analysis
-   (outputs/results/concrete_results.json). The technical page recomputes those live too. */
+/* Mission 02 story page. Fitted parameters (nonlinear law, spline model, held-out comparison)
+   come from the Python analysis (outputs/results/concrete_results.json); the scatter,
+   diagnostics, exam split and lasso are computed live in the browser from data/concrete.csv. */
 "use strict";
 initPage();
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -8,9 +8,9 @@ const ING = ["cement", "slag", "ash", "water", "sp", "coarse", "fine"];
 const ING_L = { cement: "cement", slag: "slag", ash: "fly ash", water: "water", sp: "superplast.", coarse: "coarse agg.", fine: "fine agg." };
 const AGES = [3, 7, 28, 90, 365], AGE_L = { 3: "3 days", 7: "1 week", 28: "4 weeks", 90: "3 months", 365: "1 year" };
 const ageCol = age => AGE_RAMP[age <= 3 ? 0 : age <= 7 ? 1 : age <= 14 ? 2 : age <= 28 ? 3 : age <= 100 ? 4 : 5];
-const pct = x => (x >= 0 ? "+" : "−") + fmt(Math.abs(100 * x), 0) + "%";
+const pm = (v, s, d = 2) => `${fmt(v, d)} ± ${fmt(s, d)}`;
 
-/* ---------- slide navigator: buttons and arrow keys ---------- */
+/* ---------- slide navigator ---------- */
 { const slides = $$("section[id^=s]"), lab = $("#slideLab"); let cur = 0;
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { cur = slides.indexOf(e.target); lab.textContent = `${cur + 1} / ${slides.length} · ${e.target.dataset.title}`; } }), { threshold: 0.45 });
   slides.forEach(s => io.observe(s));
@@ -24,30 +24,30 @@ const pct = x => (x >= 0 ? "+" : "−") + fmt(Math.abs(100 * x), 0) + "%";
   const mixKey = new Map();
   const D = txt.trim().split("\n").slice(1).map(l => { const v = l.split(",").map(Number), o = {};
     ING.forEach((k, i) => o[k] = v[i]); o.age = v[7]; o.f = v[8]; o.binder = o.cement + o.slag + o.ash;
-    o.wb = o.water / o.binder; o.wc = o.water / o.cement; o.a = Math.log(o.age / 28); o.y = Math.log(o.f);
+    o.wb = o.water / o.binder; o.wc = o.water / o.cement; o.s = o.slag / o.binder; o.a = o.ash / o.binder; o.sp10 = o.sp / 10;
+    o.la = Math.log(o.age / 28); o.y = Math.log(o.f);
     const key = ING.map(k => o[k]).join("|"); if (!mixKey.has(key)) mixKey.set(key, mixKey.size); o.mix = mixKey.get(key); return o; });
-  const N = D.length, nMix = mixKey.size;
+  const N = D.length, nMix = mixKey.size, spMean = D.reduce((a, o) => a + o.sp10, 0) / N;
   const recipe = o => `<b>${fmt(o.f, 1)} MPa</b> after ${o.age} day${o.age > 1 ? "s" : ""}<br>water / binder ${fmt(o.wb)}<br>cement ${o.cement} · slag ${o.slag} · fly ash ${o.ash}<br>water ${o.water} (kg/m³)`;
 
-  /* the law: log f = b0 + b1 w/b + b2 a + b3 a^2, on all data */
-  const lawX = (rows, r = "wb") => rows.map(o => [1, o[r], o.a, o.a * o.a]);
-  const law = ols(lawX(D), D.map(o => o.y)), lawWC = ols(lawX(D, "wc"), D.map(o => o.y));
-  const predF = (wb, age) => { const a = Math.log(age / 28); return Math.exp(law.beta[0] + law.beta[1] * wb + law.beta[2] * a + law.beta[3] * a * a); };
-  const sig = Math.sqrt(law.sigma2);
+  /* the nonlinear law (parameters fitted in Python on the training mixtures) */
+  const L = R.law, th = L.theta, se = L.se, sig = L.sigma;
+  const logLaw = (wb, s, a, sp, t) => { const c = Math.exp(th[5] + th[6] * s + th[7] * a); return th[0] - th[1] * wb + th[2] * s + th[3] * a + th[4] * sp + Math.log(t) - Math.log(c + t); };
+  const law = (wb, s, a, t) => Math.exp(logLaw(wb, s, a, spMean, t));
 
-  /* ---------- 1 · hero: every cylinder + the law drawn in ---------- */
+  /* ---------- 1 · hero ---------- */
   { const svg = $("#heroCurves"); let drawn = false;
     chart(svg, (W, H) => { const wide = W > 900, tt = $("#s1 .kicker").getBoundingClientRect().top - svg.getBoundingClientRect().top;
       const X = scale(.22, .92, wide ? W * .56 : 24, W - 40), Y = scale(0, 95, wide ? H - 90 : Math.max(200, tt - 34), wide ? 110 : 96); let s = "";
       for (const o of D) s += `<circle cx="${X(o.wb).toFixed(1)}" cy="${Y(o.f).toFixed(1)}" r="2.4" fill="${ageCol(o.age)}" opacity=".35"/>`;
-      AGES.forEach((age, i) => { const pts = []; for (let w = .25; w <= .9 + 1e-9; w += .01) if (predF(w, age) <= 95) pts.push([X(w), Y(predF(w, age))]);
+      AGES.forEach((age, i) => { const pts = []; for (let w = .25; w <= .9 + 1e-9; w += .01) { const f = law(w, 0, 0, age); if (f <= 95) pts.push([X(w), Y(f)]); }
         s += `<path class="hc" d="${path(pts)}" fill="none" stroke="${AGE_RAMP[i + 1]}" stroke-width="3" pathLength="1" stroke-dasharray="1" stroke-dashoffset="${drawn ? 0 : 1}" style="transition:stroke-dashoffset 2s ${i * .25}s ease-out"/>`;
         s += `<text x="${pts[pts.length - 1][0] + 6}" y="${pts[pts.length - 1][1] + 4}" font-size="13" font-weight="600">${AGE_L[age]}</text>`; });
       s += `<text x="${X(.22)}" y="${Y(95) - 12}" font-size="13" fill="${COL.ink2}">STRENGTH ↑ · MORE WATER PER KILO OF BINDER →</text>`;
       svg.innerHTML = s; });
     setTimeout(() => { drawn = true; $$(".hc", svg).forEach(p => p.setAttribute("stroke-dashoffset", 0)); }, 300); }
 
-  /* ---------- 2 · the data ---------- */
+  /* ---------- 2 · data ---------- */
   $("#nObs").textContent = N.toLocaleString(); $("#nMix").textContent = nMix;
   { const ages = new Map(); D.forEach(o => { if (!ages.has(o.mix)) ages.set(o.mix, new Set()); ages.get(o.mix).add(o.age); });
     $("#nMulti").textContent = [...ages.values()].filter(s => s.size > 1).length;
@@ -62,42 +62,78 @@ const pct = x => (x >= 0 ? "+" : "−") + fmt(Math.abs(100 * x), 0) + "%";
       if (bd > 900) { hp.setAttribute("opacity", 0); return untip(); } hp.setAttribute("cx", F.X(D[best].wb)); hp.setAttribute("cy", F.Y(D[best].f)); hp.setAttribute("opacity", 1); tip(e, recipe(D[best])); };
     hr.onmouseleave = () => { hp.setAttribute("opacity", 0); untip(); }; });
 
-  /* ---------- 3 · the law, with a predictor ---------- */
-  $("#r2").textContent = fmt(100 * law.r2, 0) + "%"; $("#r2wc").textContent = fmt(lawWC.r2, 2);
-  $("#per01").textContent = fmt(100 * (1 - Math.exp(.1 * law.beta[1])), 0) + "%";
-  $("#tWB").textContent = fmt(Math.abs(law.beta[1] / law.se[1]), 0); $("#slope28").textContent = fmt(R.law28.beta[1], 2); $("#slopeAll").textContent = fmt(law.beta[1], 2);
-  $("#coefTab").innerHTML = `<div class="scroll"><table><tr><th>Term</th><th>β̂</th><th>SE</th><th>t</th></tr>` + ["intercept", "w/b", "a = log(age/28)", "a²"].map((nm, i) => `<tr><td>${nm}</td><td>${fmt(law.beta[i], 3)}</td><td>${fmt(law.se[i], 3)}</td><td>${fmt(law.beta[i] / law.se[i], 1)}</td></tr>`).join("") + `</table></div><p>Fitted here on all ${N} tests: R² = ${fmt(law.r2, 3)}, σ̂ = ${fmt(sig, 3)} on the log scale. The written report fits the same model on the ${R.summary.n_train} training tests only (t for w/b = ${fmt(R.law.t_wb, 1)}); the conclusion is identical.</p>`;
-  const sA = seg($("#segAge"), AGES.map(a => [String(a), AGE_L[a]]), "28", drawLaw), wbEl = $("#wb"); wbEl.addEventListener("input", drawLaw);
-  function drawLaw() { const wb = +wbEl.value / 100, age = +sA.get(), f = predF(wb, age); $("#wbLab").textContent = fmt(wb, 2);
+  /* ---------- 3 · the law as a predictor ---------- */
+  $("#r2big").textContent = fmt(100 * L.r2, 0) + "%"; $("#per01").textContent = fmt(100 * (1 - Math.exp(-.1 * th[1])), 0) + "%";
+  $("#tK").textContent = fmt(th[1] / se[1], 0); $("#iters").textContent = L.iterations;
+  { const lab = { "log A": "log A (strength scale)", "k": "k (water effect)", "delta_slag": "δ slag (end strength)", "delta_ash": "δ fly ash (end strength)", "beta_sp": "β superplasticizer", "gamma_0": "γ₀ (log half-strength days)", "gamma_slag": "γ slag (speed)", "gamma_ash": "γ fly ash (speed)" };
+    $("#lawTab").innerHTML = `<div class="scroll"><table><tr><th>Parameter</th><th>θ̂</th><th>SE</th><th>θ̂ / SE</th></tr>` + L.names.map((n, i) => `<tr><td>${lab[n]}</td><td>${fmt(th[i], 3)}</td><td>${fmt(se[i], 3)}</td><td>${fmt(th[i] / se[i], 1)}</td></tr>`).join("") + `</table></div><p>Fitted on ${R.summary.n_train} training tests: R² = ${fmt(L.r2, 3)} on log strength, σ̂ = ${fmt(sig, 3)}. A 3-parameter version without the binder terms reaches R² = ${fmt(R.law_simple.r2, 3)}.</p>`; }
+  const sA = seg($("#segAge"), AGES.map(a => [String(a), AGE_L[a]]), "28", drawLaw);
+  ["wb", "sl", "as"].forEach(id => $("#" + id).addEventListener("input", drawLaw));
+  function drawLaw() { const wb = +$("#wb").value / 100, s = +$("#sl").value / 100, a = Math.min(+$("#as").value / 100, 1 - s), age = +sA.get(), f = law(wb, s, a, age);
+    $("#wbLab").textContent = fmt(wb, 2); $("#slLab").textContent = Math.round(100 * s) + "%"; $("#asLab").textContent = Math.round(100 * a) + "%";
     $("#pred").textContent = fmt(f, 0) + " MPa"; $("#predCI").textContent = `Half of real cylinders like this land between ${fmt(f * Math.exp(-.674 * sig), 0)} and ${fmt(f * Math.exp(.674 * sig), 0)} MPa`;
-    chart($("#curves"), (W, H) => { const F = frame(W, H, [.22, .92], [0, 95], { xlab: "Water / binder ratio", ylab: "Strength (MPa)" }); let s = F.svg;
-      D.filter(o => o.age === age || (age === 90 && o.age === 91)).forEach(o => s += `<circle cx="${F.X(o.wb).toFixed(1)}" cy="${F.Y(o.f).toFixed(1)}" r="3" fill="${AGE_RAMP[AGES.indexOf(age) + 1]}" opacity=".35"/>`);
-      AGES.forEach((g, i) => { const pts = []; for (let w = .25; w <= .9 + 1e-9; w += .01) pts.push([F.X(w), F.Y(Math.min(95, predF(w, g)))]);
-        s += `<path d="${path(pts)}" fill="none" stroke="${AGE_RAMP[i + 1]}" stroke-width="${g === age ? 4 : 1.6}" opacity="${g === age ? 1 : .5}"/>`; });
-      s += `<line x1="${F.X(wb)}" x2="${F.X(wb)}" y1="${F.Y(0)}" y2="${F.Y(f)}" stroke="${COL.ink}" stroke-dasharray="4 3"/><circle cx="${F.X(wb)}" cy="${F.Y(Math.min(95, f))}" r="8" fill="${COL.women}" stroke="#fff" stroke-width="2"/>`;
-      $("#curves").innerHTML = s; }); }
+    chart($("#curves"), (W, H) => { const F = frame(W, H, [0, Math.log(365)], [0, 95], { xticks: [0, Math.log(7), Math.log(28), Math.log(90), Math.log(365)], xfmt: v => String(Math.round(Math.exp(v))), xlab: "Age (days, log scale)", ylab: "Strength (MPa)" }); let s2 = F.svg;
+      const curve = (sl, as) => { const pts = []; for (let k = 0; k <= 120; k++) { const t = Math.exp(Math.log(365) * k / 120); pts.push([F.X(Math.log(t)), F.Y(Math.min(95, law(wb, sl, as, t)))]); } return pts; };
+      if (s > 0 || a > 0) { const cem = curve(0, 0); s2 += `<path d="${path(cem)}" fill="none" stroke="${COL.ink2}" stroke-width="1.6" stroke-dasharray="5 4"/><text x="${cem[cem.length - 1][0] - 4}" y="${cem[cem.length - 1][1] - 8}" text-anchor="end" font-size="12" fill="${COL.ink2}">all cement</text>`; }
+      s2 += `<path d="${path(curve(s, a))}" fill="none" stroke="${COL.men}" stroke-width="3.5"/>`;
+      s2 += `<line x1="${F.X(Math.log(age))}" x2="${F.X(Math.log(age))}" y1="${F.Y(0)}" y2="${F.Y(Math.min(95, f))}" stroke="${COL.ink}" stroke-dasharray="4 3"/><circle cx="${F.X(Math.log(age))}" cy="${F.Y(Math.min(95, f))}" r="8" fill="${COL.women}" stroke="#fff" stroke-width="2"/>`;
+      $("#curves").innerHTML = s2; }); }
   drawLaw();
 
   /* ---------- 4 · diagnostics ---------- */
-  const sS = seg($("#segScale"), [["raw", "Raw MPa"], ["log", "log MPa"]], "raw", drawDiag);
-  const negRaw = ols(lawX(D), D.map(o => o.f)).fitted.filter(v => v < 0).length; $("#nNeg").textContent = negRaw;
-  function drawDiag() { const raw = sS.get() === "raw", X = lawX(D), fit = ols(X, D.map(o => raw ? o.f : o.y)), h = hatDiag(X, fit.Ginv), q = fit.q;
-    const cook = fit.resid.map((e, i) => e * e * h[i] / (q * fit.sigma2 * (1 - h[i]) ** 2)), big = cook.map(c => c > 4 / N);
-    const xs = fit.fitted, ys = fit.resid, xd = [Math.min(...xs), Math.max(...xs)], lim = Math.max(...ys.map(Math.abs)) * 1.05, px = (xd[1] - xd[0]) * .04;
-    // running median of residuals: shows the bend
+  const lin = ols(D.map(o => [1, o.wb, o.la, o.la * o.la]), D.map(o => o.f));
+  $("#nNeg").textContent = lin.fitted.filter(v => v < 0).length;
+  $("#maxCook").textContent = fmt(R.diagnostics.max_cook, 2); $("#qq").textContent = fmt(R.diagnostics.qq_corr, 3); $("#maxCorr").textContent = fmt(R.diagnostics.max_param_corr, 2);
+  const lawFit = D.map(o => logLaw(o.wb, o.s, o.a, o.sp10, o.age)), lawRes = D.map((o, i) => o.y - lawFit[i]);
+  const sS = seg($("#segScale"), [["raw", "Linear · raw MPa"], ["law", "Nonlinear law · log MPa"]], "raw", drawDiag);
+  function drawDiag() { const raw = sS.get() === "raw", xs = raw ? lin.fitted : lawFit, ys = raw ? lin.resid : lawRes;
+    const xd = [Math.min(...xs), Math.max(...xs)], lim = Math.max(...ys.map(Math.abs)) * 1.05, px = (xd[1] - xd[0]) * .04;
     const ord = xs.map((x, i) => [x, ys[i]]).sort((a, b) => a[0] - b[0]), k = 60, trend = [];
     for (let i = k; i < ord.length - k; i += 10) { const w = ord.slice(i - k, i + k).map(p => p[1]).sort((a, b) => a - b); trend.push([ord[i][0], w[w.length >> 1]]); }
     chart($("#rvf"), (W, H) => { const F = frame(W, H, [xd[0] - px, xd[1] + px], [-lim, lim], { xlab: raw ? "Predicted strength (MPa)" : "Predicted log strength", ylab: "Error (actual − predicted)", m: { l: 56 } }); let s = F.svg;
       if (raw) s += `<rect x="${F.X(xd[0] - px)}" y="${F.m.t}" width="${Math.max(0, F.X(0) - F.X(xd[0] - px))}" height="${F.Y(-lim) - F.m.t}" fill="${COL.women}" opacity=".1"/><text x="${F.X(xd[0] - px) + 6}" y="${F.m.t + 16}" font-size="12.5" fill="${COL.women}" font-weight="600">predicted below 0 MPa</text>`;
       s += `<line x1="${F.m.l}" x2="${W - F.m.r}" y1="${F.Y(0)}" y2="${F.Y(0)}" stroke="${COL.ink}"/>`;
-      xs.forEach((x, i) => s += `<circle cx="${F.X(x).toFixed(1)}" cy="${F.Y(ys[i]).toFixed(1)}" r="${big[i] ? 3.2 : 2.4}" fill="${big[i] ? COL.women : raw ? COL.ctrl : COL.men}" opacity="${big[i] ? .85 : .45}"/>`);
+      xs.forEach((x, i) => s += `<circle cx="${F.X(x).toFixed(1)}" cy="${F.Y(ys[i]).toFixed(1)}" r="2.4" fill="${raw ? COL.ctrl : COL.men}" opacity=".45"/>`);
       s += `<path d="${path(trend.map(([x, y]) => [F.X(x), F.Y(y)]))}" fill="none" stroke="${COL.ink}" stroke-width="3"/>`;
       $("#rvf").innerHTML = s; });
-    $("#rvfNote").textContent = raw ? "Each dot is one cylinder. Black line: the typical error at each predicted value. It bends, so the straight-line model is systematically wrong at both ends." : "Each dot is one cylinder. Black line: the typical error at each predicted value. It stays flat at zero: no systematic mistake. Orange dots: the most influential cylinders, none dominant."; }
+    $("#rvfNote").textContent = raw ? "Each dot is one cylinder. Black line: the typical error at each predicted value. It bends, so a straight line on raw strength is systematically wrong at both ends." : "Each dot is one cylinder (all 1,030; the law was fitted on the training recipes). The black line stays flat at zero: no systematic mistake."; }
   drawDiag();
-  { const X = lawX(D), h = hatDiag(X, law.Ginv); $("#maxCook").textContent = fmt(Math.max(...law.resid.map((e, i) => e * e * h[i] / (law.q * law.sigma2 * (1 - h[i]) ** 2))), 2); }
 
-  /* ---------- 5 · the exam: recipes split by mixture ---------- */
+  /* ---------- 5 · slag and fly ash over time ---------- */
+  { const dh = L.days_half, rp = L.replacement30;
+    $("#dCem").textContent = fmt(dh.cement, 1); $("#dSlag").textContent = fmt(dh.slag30, 1);
+    $("#uSlag").textContent = (rp["slag|inf"] >= 0 ? "+" : "−") + fmt(Math.abs(rp["slag|inf"]), 0) + "%"; $("#uAsh").textContent = fmt(-rp["ash|inf"], 0) + "%";
+    $("#dS").textContent = pm(th[2], se[2]); $("#gS").textContent = pm(th[6], se[6]); $("#dA").textContent = pm(th[3], se[3]); $("#gA").textContent = pm(th[7], se[7]);
+    const drawGain = () => { const sh = +$("#shr").value / 100; $("#shrLab").textContent = Math.round(100 * sh) + "%";
+      chart($("#gain"), (W, H) => { const F = frame(W, H, [0, Math.log(365)], [0, 55], { xticks: [0, Math.log(3), Math.log(7), Math.log(28), Math.log(90), Math.log(365)], xfmt: v => String(Math.round(Math.exp(v))), xlab: "Age (days, log scale)", ylab: "Predicted strength (MPa)" }); let s = F.svg;
+        [["All cement", 0, 0, COL.ink], [`${Math.round(100 * sh)}% slag`, sh, 0, COL.men], [`${Math.round(100 * Math.min(sh, .4))}% fly ash`, 0, Math.min(sh, .4), COL.women]].forEach(([lab, sl, as, col], k) => {
+          const pts = []; for (let i = 0; i <= 120; i++) { const t = Math.exp(Math.log(365) * i / 120); pts.push([F.X(Math.log(t)), F.Y(law(.5, sl, as, t))]); }
+          s += `<path d="${path(pts)}" fill="none" stroke="${col}" stroke-width="${k ? 3.5 : 2.5}"/><text x="${pts[pts.length - 1][0] - 6}" y="${pts[pts.length - 1][1] + (k === 0 ? -10 : 20)}" text-anchor="end" font-size="13.5" font-weight="600" fill="${col}">${lab}</text>`; });
+        [7, 365].forEach(t => s += `<line x1="${F.X(Math.log(t))}" x2="${F.X(Math.log(t))}" y1="${F.m.t}" y2="${F.Y(0)}" stroke="${COL.ink2}" stroke-dasharray="3 4" opacity=".6"/>`);
+        $("#gain").innerHTML = s; }); };
+    $("#shr").addEventListener("input", drawGain); drawGain(); }
+
+  /* ---------- 6 · spline model vs the law ---------- */
+  { const G = R.gam, C = G.curves; $("#gLam").textContent = fmt(G.lam, 0); $("#gEdf").textContent = fmt(G.edf, 1); $("#gR2").textContent = fmt(G.r2, 3);
+    $("#curv").textContent = fmt(100 * G.wb_curvature, 0) + "% of strength";
+    const meanOf = f => D.reduce((acc, o) => acc + f(o), 0) / N;
+    const lawShape = { wb: x => -th[1] * x, log_age: x => x - Math.log(Math.exp(th[5]) + Math.exp(x)) };
+    const centre = { wb: meanOf(o => -th[1] * o.wb), log_age: meanOf(o => Math.log(o.age) - Math.log(Math.exp(th[5]) + o.age)) };
+    const sT = seg($("#segTerm"), [["wb", "Water / binder"], ["log_age", "Age"], ["slag_share", "Slag"], ["ash_share", "Fly ash"], ["sp10", "Superplast."]], "wb", draw);
+    function draw() { const key = sT.get(), c = C[key], isAge = key === "log_age";
+      const lawY = lawShape[key] ? c.x.map(x => lawShape[key](x) - centre[key]) : null, ys = [...c.s, ...(lawY || [])];
+      const lo = Math.min(...ys) - .05, hi = Math.max(...ys) + .05;
+      const xl = { wb: "Water / binder ratio", log_age: "Age (days, log scale)", slag_share: "Slag share of binder", ash_share: "Fly-ash share of binder", sp10: "Superplasticizer (10 kg/m³)" }[key];
+      chart($("#gamPlot"), (W, H) => { const F = frame(W, H, [c.x[0], c.x[c.x.length - 1]], [lo, hi], Object.assign({ xlab: xl, ylab: "Effect on log strength", m: { l: 58 } },
+          isAge ? { xticks: [0, Math.log(7), Math.log(28), Math.log(90), Math.log(365)], xfmt: v => String(Math.round(Math.exp(v))) } : {})); let s = F.svg;
+        s += `<line x1="${F.m.l}" x2="${W - F.m.r}" y1="${F.Y(0)}" y2="${F.Y(0)}" stroke="${COL.ink2}" stroke-dasharray="2 4"/>`;
+        if (lawY) s += `<path d="${path(c.x.map((x, i) => [F.X(x), F.Y(lawY[i])]))}" fill="none" stroke="${COL.women}" stroke-width="3" stroke-dasharray="9 6"/>`;
+        s += `<path d="${path(c.x.map((x, i) => [F.X(x), F.Y(c.s[i])]))}" fill="none" stroke="${COL.men}" stroke-width="4"/>`;
+        s += `<text x="${W - F.m.r}" y="${F.m.t + 14}" text-anchor="end" font-size="13"><tspan fill="${COL.men}" font-weight="700">━ spline model (free shape)</tspan>${lawY ? `<tspan dx="14" fill="${COL.women}" font-weight="700">╍ nonlinear law</tspan>` : ""}</text>`;
+        $("#gamPlot").innerHTML = s; }); }
+    draw(); }
+
+  /* ---------- 7 · the exam ---------- */
   let seed = 553413, hold = new Set();
   const mixes = [...new Set(D.map(o => o.mix))], perMix = new Map(); D.forEach(o => perMix.set(o.mix, (perMix.get(o.mix) || 0) + 1));
   function split() { const sh = shuffle([...mixes], rngFrom(seed)); hold = new Set(sh.slice(0, Math.round(sh.length * .2))); drawGrid(); }
@@ -113,27 +149,27 @@ const pct = x => (x >= 0 ? "+" : "−") + fmt(Math.abs(100 * x), 0) + "%";
     $("#mixNote").textContent = `Each square is one recipe; the number is how many cylinders of it were crushed (at different ages). Exam: ${nt} cylinders from ${hold.size} recipes, never seen while fitting.`; }
   new ResizeObserver(drawGrid).observe($("#mixGrid")); split();
   $("#reshuf").onclick = () => { seed += 1; split(); };
-  { const rows = R.degree_rows, amin = Math.min(...rows.map(r => r.aic)), bmin = Math.min(...rows.map(r => r.bic));
-    $("#degTab").innerHTML = `<div class="scroll"><table><tr><th>Age-curve degree</th><th>AIC − min</th><th>BIC − min</th><th>CV MSE ± SE</th></tr>` + rows.map(r => `<tr><td>${r.degree}</td><td>${fmt(r.aic - amin, 1)}</td><td>${fmt(r.bic - bmin, 1)}</td><td>${fmt(r.cv_mse, 4)} ± ${fmt(r.cv_se, 4)}</td></tr>`).join("") + `</table></div>`;
-    $("#dA").textContent = R.d_aic; $("#dB").textContent = R.d_bic; $("#d1").textContent = R.d_cv1se; }
 
-  /* ---------- 6 · held-out comparison (from the Python analysis) ---------- */
-  { const LAB = ["Abrams 1918: water / cement + age", "Water / binder + age (our rule)", "Rule + binder recipe (10 terms)", "All 7 ingredients, no physics", "44-term black box", "44 terms + ridge", "44 terms + lasso"];
-    const C = R.comparison.slice(0, 7).map((c, i) => ({ ...c, lab: LAB[i] })), byKind = Object.fromEntries(C.map(c => [c.label, c]));
-    const order = [0, 1, 3, 2, 4, 5, 6].map(i => C[i]), m = c => fmt(100 * c.test_mape, 0) + "%";
-    $("#e_wc").textContent = m(C[0]); $("#e_wb").textContent = m(C[1]); $("#e_ing").textContent = m(C[3]); $("#e_plus").textContent = m(C[2]); $("#e_quad").textContent = m(C[4]);
-    const colr = c => c === C[1] || c === C[2] ? COL.men : c === C[0] ? COL.ctrl : "#b9bec6";
-    chart($("#cmpBars"), (W, H) => { const lw = Math.min(250, W * .45), X = scale(0, .32, lw + 12, W - 50), rh = (H - 40) / order.length; let s = "";
-      order.forEach((c, k) => { const y = 8 + k * rh; s += `<text x="${lw}" y="${y + rh * .55}" text-anchor="end" font-size="${W < 520 ? 11.5 : 13.5}" font-weight="${c === C[1] || c === C[2] ? 600 : 400}">${esc(c.lab)}</text>`;
-        s += `<rect x="${X(0)}" y="${y + rh * .18}" width="${X(c.test_mape) - X(0)}" height="${rh * .62}" rx="4" fill="${colr(c)}"><title>${esc(c.lab)}: typical miss ${m(c)}, RMSE(log f) ${fmt(c.test_rmse, 3)}</title></rect>`;
-        s += `<text x="${X(c.test_mape) + 6}" y="${y + rh * .58}" font-size="15" font-weight="600">${m(c)}</text>`; });
+  /* ---------- 8 · held-out comparison ---------- */
+  { const C = R.comparison, m = c => fmt(100 * c.test_mape, 0) + "%";
+    const law8 = C.find(c => /binder, 8/.test(c.label)), gam = C.find(c => /GAM/.test(c.label)), box = C.filter(c => /44-term/.test(c.label));
+    $("#eLaw").textContent = m(law8); $("#eGam").textContent = m(gam); $("#eBox").textContent = box.map(m).join(" to ");
+    $("#aicL").textContent = fmt(L.aic, 0); $("#aicS").textContent = fmt(R.law_simple.aic, 0);
+    const short = { "Linear: water/cement + age (L12)": "Linear, water/cement (1918 original)", "Linear: water/binder + age (L12)": "Linear, water/binder", "Nonlinear law, 3 parameters (L20)": "Nonlinear law, 3 numbers",
+      "Nonlinear law + binder, 8 parameters (L20)": "Nonlinear law + binder, 8 numbers", "Additive splines, GAM (L21)": "Spline model (GAM), ~21 df", "44-term quadratic + ridge (L16)": "44-term black box + ridge", "44-term quadratic + lasso (L16)": "44-term black box + lasso" };
+    const colr = c => /Nonlinear law \+/.test(c.label) ? COL.women : /GAM/.test(c.label) ? COL.men : /Nonlinear/.test(c.label) ? "#f6a77d" : /44-term/.test(c.label) ? "#b9bec6" : COL.ctrl;
+    chart($("#cmpBars"), (W, H) => { const lw = Math.min(270, W * .48), X = scale(0, .32, lw + 12, W - 50), rh = (H - 40) / C.length; let s = "";
+      C.forEach((c, k) => { const y = 8 + k * rh, hot = c === law8 || c === gam;
+        s += `<text x="${lw}" y="${y + rh * .58}" text-anchor="end" font-size="${W < 520 ? 11.5 : 13.5}" font-weight="${hot ? 600 : 400}">${esc(short[c.label] || c.label)}</text>`;
+        s += `<rect x="${X(0)}" y="${y + rh * .18}" width="${X(c.test_mape) - X(0)}" height="${rh * .62}" rx="4" fill="${colr(c)}"><title>${esc(c.label)}: typical miss ${m(c)}, RMSE(log f) ${fmt(c.test_rmse, 3)}</title></rect>`;
+        s += `<text x="${X(c.test_mape) + 6}" y="${y + rh * .6}" font-size="15" font-weight="600">${fmt(100 * c.test_mape, 1)}%</text>`; });
       [0, .1, .2, .3].forEach(t => s += `<text x="${X(t)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="${COL.ink2}">${t * 100}%</text>`);
       s += `<text x="${X(.32)}" y="${H - 24}" text-anchor="end" font-size="12" fill="${COL.ink2}">typical miss on unseen recipes</text>`; $("#cmpBars").innerHTML = s; });
-    $("#cmpTab").innerHTML = `<div class="scroll"><table><tr><th>Model</th><th>Grouped CV MSE</th><th>Test RMSE</th><th>Test MAPE</th></tr>` + C.map(c => `<tr><td>${c.lab}</td><td>${fmt(c.cv_mse, 4)}</td><td>${fmt(c.test_rmse, 3)}</td><td>${m(c)}</td></tr>`).join("") + `</table></div>`; void byKind; }
+    $("#cmpTab").innerHTML = `<div class="scroll"><table><tr><th>Model</th><th>Parameters / df</th><th>Grouped CV RMSE</th><th>Test RMSE</th><th>Test MAPE</th></tr>` + C.map(c => `<tr><td>${esc(c.label)}</td><td>${c.n_params}</td><td>${fmt(Math.sqrt(c.cv_mse), 3)}</td><td>${fmt(c.test_rmse, 3)}</td><td>${m(c)}</td></tr>`).join("") + `</table></div>`; }
 
-  /* ---------- 7 · lasso on 11 candidates, live ---------- */
+  /* ---------- 9 · lasso live ---------- */
   { const names = ["water / binder", "water / cement", ...ING.map(k => ING_L[k]), "age (log)", "age² (log)"];
-    const Xr = D.map(o => [o.wb, o.wc, ...ING.map(k => o[k]), o.a, o.a * o.a]), st = standardize(Xr), prep = lassoPrep(st.Ztr, D.map(o => o.y));
+    const Xr = D.map(o => [o.wb, o.wc, ...ING.map(k => o[k]), o.la, o.la * o.la]), st = standardize(Xr), prep = lassoPrep(st.Ztr, D.map(o => o.y));
     const hl = { "water / binder": COL.men, "water / cement": COL.women, "age (log)": COL.aqua, "age² (log)": COL.aqua }, lamEl = $("#lam");
     const lamOf = v => 10 ** (3.2 - 4.4 * v / 100);
     const drawL = () => { const lam = lamOf(+lamEl.value), b = lassoCD(prep, lam, null).b, nz = b.filter(v => Math.abs(v) > 1e-9).length;
@@ -141,27 +177,11 @@ const pct = x => (x >= 0 ? "+" : "−") + fmt(Math.abs(100 * x), 0) + "%";
         names.forEach((nm, i) => { const y = 8 + i * rh, v = clamp(b[i], -lim, lim), on = Math.abs(b[i]) > 1e-9;
           s += `<text x="${lw}" y="${y + rh * .62}" text-anchor="end" font-size="13" font-weight="${hl[nm] ? 600 : 400}" fill="${on ? COL.ink : COL.ink2}">${nm}</text>`;
           if (on) s += `<rect x="${Math.min(X(0), X(v))}" y="${y + rh * .18}" width="${Math.abs(X(v) - X(0))}" height="${rh * .64}" rx="3" fill="${hl[nm] || COL.ctrl}"><title>${nm}: ${fmt(b[i], 3)}</title></rect>`;
-          else s += `<text x="${X(0) + 8}" y="${y + rh * .62}" font-size="12" fill="${COL.ink3 || COL.ink2}">dropped</text>`; });
+          else s += `<text x="${X(0) + 8}" y="${y + rh * .62}" font-size="12" fill="${COL.ink2}">dropped</text>`; });
         s += `<text x="${X(-lim)}" y="${H - 8}" font-size="12" fill="${COL.ink2}">← lowers strength</text><text x="${X(lim)}" y="${H - 8}" text-anchor="end" font-size="12" fill="${COL.ink2}">raises strength →</text>`;
         $("#coefBars").innerHTML = s; });
-      $("#lamNote").textContent = `${nz} of 11 ingredients kept at this budget (λ = ${lam >= 10 ? fmt(lam, 0) : fmt(lam, 2)}). Bar length = effect of a one-standard-deviation change, on log strength.`; };
+      $("#lamNote").textContent = `${nz} of 11 inputs kept at this budget (λ = ${lam >= 10 ? fmt(lam, 0) : fmt(lam, 2)}). Bar length = effect of a one-standard-deviation change, on log strength.`; };
     lamEl.addEventListener("input", drawL); drawL();
-    const nmMap = { "w/b": "water / binder", "w/c": "water / cement", "log age": "age", "(log age)^2": "age²", "cement": "cement", "fly ash": "fly ash", "slag": "slag", "fine agg.": "fine agg.", "water": "water", "coarse agg.": "coarse agg.", "superplast.": "superplast." };
-    $("#entry").innerHTML = "Order in which variables enter as λ falls: " + R.lasso_entry_order.map(([l, n]) => `${nmMap[n] || n} (λ ≈ ${fmt(l, 0)})`).join(" → ") + "."; }
-
-  /* ---------- 8 · slag and fly ash ---------- */
-  { const c = R.plus.coef, ef = (sh, age) => Math.exp(.3 * (c[sh].beta + c[sh + " x log age"].beta * Math.log(age / 28))) - 1;
-    const sl = AGES.map(a => ef("slag share", a)), as = AGES.map(a => ef("ash share", a));
-    $("#r7").textContent = `${fmt(-100 * ef("slag share", 7), 0)}% (slag) and ${fmt(-100 * ef("ash share", 7), 0)}% (fly ash)`.replace(/^/, "−").replace("and ", "and −");
-    $("#slag365").textContent = fmt(100 * ef("slag share", 365), 0) + "% stronger"; $("#ash365").textContent = fmt(-100 * ef("ash share", 365), 0) + "% weaker";
-    chart($("#swap"), (W, H) => { const F = frame(W, H, [-.5, AGES.length - .5], [-.32, .22], { xticks: [], yfmt: v => (v > 0 ? "+" : "") + Math.round(v * 100) + "%", m: { l: 52, b: 52 } }); let s = F.svg, gw = (F.X(1) - F.X(0)) * .36;
-      s += `<line x1="${F.m.l}" x2="${W - F.m.r}" y1="${F.Y(0)}" y2="${F.Y(0)}" stroke="${COL.ink}" stroke-width="1.5"/>`;
-      AGES.forEach((a, i) => { const cx = F.X(i);
-        [[sl[i], COL.men, -1], [as[i], COL.women, 1]].forEach(([v, col, side]) => { const x = side < 0 ? cx - gw - 2 : cx + 2;
-          s += `<rect x="${x}" y="${Math.min(F.Y(0), F.Y(v))}" width="${gw}" height="${Math.abs(F.Y(v) - F.Y(0))}" rx="3" fill="${col}"><title>${side < 0 ? "slag" : "fly ash"} at ${AGE_L[a]}: ${pct(v)}</title></rect>`;
-          s += `<text x="${x + gw / 2}" y="${v >= 0 ? F.Y(v) - 6 : F.Y(v) + 16}" text-anchor="middle" font-size="${W < 500 ? 10.5 : 13}" font-weight="600">${pct(v)}</text>`; });
-        s += `<text x="${cx}" y="${H - F.m.b + 22}" text-anchor="middle" font-size="14" font-weight="600">${AGE_L[a]}</text>`; });
-      s += `<text x="${F.m.l + 6}" y="${F.m.t + 14}" font-size="13"><tspan fill="${COL.men}" font-weight="700">■ 30% slag</tspan>   <tspan fill="${COL.women}" font-weight="700">■ 30% fly ash</tspan></text>`;
-      $("#swap").innerHTML = s; });
-    $("#plusTab").innerHTML = `<div class="scroll"><table><tr><th>Term</th><th>β̂</th><th>SE</th></tr>` + Object.entries(c).map(([k, v]) => `<tr><td>${k.replace(" x ", " × ")}</td><td>${fmt(v.beta, 3)}</td><td>${fmt(v.se, 3)}</td></tr>`).join("") + `</table></div><p>R² = ${fmt(R.plus.r2, 3)}.</p>`; }
+    const nmMap = { "w/b": "water / binder", "w/c": "water / cement", "log age": "age", "(log age)^2": "age²" };
+    $("#entry").innerHTML = "Order in which inputs enter as λ falls (Python, training data): " + R.lasso_entry_order.map(([l, n]) => `${nmMap[n] || n} (λ ≈ ${fmt(l, 0)})`).join(" → ") + "."; }
 })();

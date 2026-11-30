@@ -8,7 +8,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b0c0e'/%3E%3Ccircle cx='10' cy='16' r='3' fill='%238c8c8c'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23257de0'/%3E%3Ccircle cx='22' cy='16' r='3' fill='%23f47230'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/site.css?v=22">
+<link rel="stylesheet" href="assets/css/site.css?v=30">
 </head>
 <body>
 <nav class="nav" aria-label="Main">
@@ -18,6 +18,7 @@
     <a href="email.html">Email</a>
     <a href="concrete.html">Concrete</a>
     <a href="lab.html">Code Lab</a>
+    <a href="methods.html">Methods</a>
     <a href="#rubric">Rubric</a><a href="#project">Project</a>
   </div>
 </nav>
@@ -40,10 +41,10 @@
 
 <section class="chapter" id="talk" data-title="Presentation day">
   <div class="wrap">
-    <p class="label">Presentation day · Dec 7 or 9 · 12 minutes including questions</p>
+    <p class="label">Presentation day · 12 minutes including questions</p>
     <h2>Run of show</h2>
     <p style="max-width:70ch">We present from the website. Press <b>Start</b>: it goes full screen, shows one screen at a time (→ / space to move), and puts the speaker's name and a 12-minute timer in the corner. The timer turns yellow at 8:00 (time for questions) and red at 11:00. Every screen has an <b>In simple words</b> box, and the dotted word chips explain each technical term when you point at them. The PowerPoint follows the same order, slide for slide, in case the internet fails.</p>
-    <div class="cta" style="display:flex;flex-wrap:wrap;gap:14px;margin:18px 0 26px"><a class="btn solid" href="email.html?talk=1">Start presentation · Email</a><a class="btn" href="concrete.html?talk=1">Concrete (report dataset)</a><a class="btn" href="lab.html">Code Lab for Q&amp;A</a></div>
+    <div class="cta" style="display:flex;flex-wrap:wrap;gap:14px;margin:18px 0 26px"><a class="btn solid" href="email.html?talk=1">Start presentation · Email</a><a class="btn" href="concrete.html?talk=1">Concrete (report dataset)</a><a class="btn" href="lab.html">Code Lab for Q&amp;A</a><a class="btn" href="methods.html">Methods &amp; Q&amp;A</a></div>
     <div class="scroll"><table id="runshow"></table></div>
   </div>
 </section>
@@ -55,7 +56,7 @@
     <p class="label">Mission 01 · Presentation · Hillstrom email experiment</p>
     <h2>More buyers,<br>not bigger baskets</h2>
     <p>Customers were randomly sent a men's email, a women's email, or nothing. Both emails raise revenue, and the lift comes almost entirely from more people buying.</p>
-    <div class="concepts"><span class="tag">Welch's t + Bonferroni · L8</span><span class="tag">Bootstrap · L9</span><span class="tag">Beta–Binomial · L11</span></div>
+    <div class="concepts"><span class="tag">A/B test · bootstrap · L5–L7</span><span class="tag">Beta–Binomial updating · L9–L10</span><span class="tag">Logistic regression · L18</span></div>
     <div class="cta" style="display:flex;gap:14px;margin-top:18px"><a class="btn solid" href="email.html">Explore mission</a></div>
   </div>
 </section>
@@ -66,8 +67,8 @@
   <div class="wrap">
     <p class="label">Mission 02 · Written report · Concrete compressive strength</p>
     <h2>Abrams' law,<br>107 years later</h2>
-    <p>The water-to-binder ratio plus curing age explain 78% of the variation in log-strength across 1,030 lab tests. What do the ingredients add for mixtures we have never seen?</p>
-    <div class="concepts"><span class="tag">Regression + diagnostics · L12–13</span><span class="tag">AIC · BIC · K-fold CV · L14–15</span><span class="tag">Ridge &amp; lasso · L16</span></div>
+    <p>A physical law with eight numbers, fitted as a nonlinear regression, explains 83% of the variation in log-strength across 1,030 lab tests. A flexible spline model rediscovers it, and on unseen recipes it comes within 3 points of a 44-term black box.</p>
+    <div class="concepts"><span class="tag">Nonlinear least squares · L20</span><span class="tag">Splines &amp; GAM · L21</span><span class="tag">CV · AIC/BIC · ridge &amp; lasso · L14–L16</span></div>
     <div class="cta" style="display:flex;gap:14px;margin-top:18px"><a class="btn solid" href="concrete.html">Explore mission</a></div>
   </div>
 </section>
@@ -77,10 +78,10 @@
     <div>
       <p class="label">Code Lab · Python in the browser</p>
       <h2>Run our code, live</h2>
-      <p>The Code Lab loads a full Python interpreter (Pyodide) into this page, then our own <code>stats_tools.py</code> and both complete datasets. Edit any cell, rerun it, and run the 31 unit tests on stage.</p>
+      <p>The Code Lab loads a full Python interpreter (Pyodide) into this page, then our own <code>stats_tools.py</code> and both complete datasets. Edit any cell, rerun it, and run all 41 unit tests on stage.</p>
       <div class="cta" style="display:flex;gap:14px;margin-top:18px"><a class="btn solid" href="lab.html">Open the Code Lab</a></div>
     </div>
-    <div class="panel" style="font:13.5px/1.6 var(--mono);white-space:pre;overflow-x:auto" aria-label="Code sample"><span class="muted"># Lecture 11: conjugate update, one line</span>
+    <div class="panel" style="font:13.5px/1.6 var(--mono);white-space:pre;overflow-x:auto" aria-label="Code sample"><span class="muted"># L10: conjugate update, one line</span>
 def beta_posterior(h, n, alpha0=1.0, beta0=1.0):
     return alpha0 + h, beta0 + (n - h)
 
@@ -96,15 +97,15 @@ def beta_posterior(h, n, alpha0=1.0, beta0=1.0):
     <p>The course rubric, criterion by criterion. Each link jumps to the chapter that covers it, so a reader (or the professor) can check any point in one click.</p>
     <div class="scroll"><table class="rubmap">
       <tr><th>Criterion</th><th>Points</th><th>Mission 01 · Email (presentation)</th><th>Mission 02 · Concrete (report)</th></tr>
-      <tr><td><b>Research questions</b><br><span class="note">focused, motivated; what the variables can establish</span></td><td>15</td><td><a href="email-technical.html#rq">Q1–Q3, can / cannot establish</a></td><td><a href="concrete-technical.html#rq">Q1–Q3, can / cannot establish</a></td></tr>
-      <tr><td><b>Data understanding</b><br><span class="note">source, unit, variables, unusual data</span></td><td>5</td><td><a href="email-technical.html#data">Variable table, $0 / floor / cap decisions</a></td><td><a href="concrete-technical.html#data">Variable table, recipes, repeats, collinearity</a></td></tr>
-      <tr><td><b>Concepts and approach</b><br><span class="note">2–3 concepts each, justified, distinct</span></td><td>20</td><td><a href="email-technical.html#approach">Welch + Bonferroni · Beta–Binomial · bootstrap</a></td><td><a href="concrete-technical.html#approach">OLS + diagnostics · AIC/BIC/CV · ridge &amp; lasso</a></td></tr>
-      <tr><td><b>Results and visualizations</b><br><span class="note">accurate evidence, labeled and interactive plots</span></td><td>10</td><td><a href="email-technical.html#results">Results table</a> · every chart is live</td><td><a href="concrete-technical.html#results">Results table</a> · every chart is live</td></tr>
-      <tr><td><b>Interpretation and limitations</b><br><span class="note">uncertainty, validation, limits</span></td><td>10</td><td><a href="email-technical.html#check">Validation</a> · <a href="email-technical.html#end">limits</a></td><td><a href="concrete-technical.html#compare">Held-out test</a> · <a href="concrete-technical.html#end">limits</a></td></tr>
+      <tr><td><b>Research questions</b><br><span class="note">focused, motivated; what the variables can establish</span></td><td>15</td><td><a href="email.html#s1">Q1–Q4</a> · causal (randomized, <a href="email.html#s2">screen 2</a>)</td><td><a href="concrete.html#s1">Q1–Q3</a> · associations and prediction (<a href="concrete.html#s10">limits</a>)</td></tr>
+      <tr><td><b>Data understanding</b><br><span class="note">source, unit, variables, unusual data</span></td><td>5</td><td><a href="email.html#s2">Groups and balance</a> · $0 spenders, floor, cap (<a href="email.html#s8">limits</a>)</td><td><a href="concrete.html#s2">Recipes, repeats, ages</a> · <a href="report/datasets_overview.pdf">dataset guide</a></td></tr>
+      <tr><td><b>Concepts and approach</b><br><span class="note">2–3 concepts each, justified, distinct</span></td><td>20</td><td><a href="methods.html#ab">A/B test + bootstrap (L5–L7)</a> · <a href="methods.html#bayes">Bayes (L9–L10)</a> · <a href="methods.html#logit">logistic (L18)</a></td><td><a href="methods.html#nls">Nonlinear LS (L20)</a> · <a href="methods.html#gam">splines/GAM (L21)</a> · <a href="methods.html#val">CV, ridge, lasso (L14–L16)</a></td></tr>
+      <tr><td><b>Results and visualizations</b><br><span class="note">accurate evidence, labeled and interactive plots</span></td><td>10</td><td><a href="email.html#s3">Screens 3–7</a> · every chart live</td><td><a href="concrete.html#s3">Screens 3–9</a> · every chart live</td></tr>
+      <tr><td><b>Interpretation and limitations</b><br><span class="note">uncertainty, validation, limits</span></td><td>10</td><td><a href="email.html#s4">Type I error</a> · <a href="email.html#s8">trust and limits</a></td><td><a href="concrete.html#s4">Diagnostics</a> · <a href="concrete.html#s8">held-out test</a> · <a href="concrete.html#s10">limits</a></td></tr>
       <tr><td><b>Written report</b><br><span class="note">≤ 4 pages, 11 pt, lecture notation, citations</span></td><td>10</td><td>n/a (presentation dataset)</td><td><a href="report/report.pdf">report.pdf</a> (4 pages + references)</td></tr>
-      <tr><td><b>Presentation</b><br><span class="note">coherent, readable visuals</span></td><td>10</td><td><a href="email.html">Present mode</a> · <a href="slides/Hillstrom_Presentation.pptx">PPTX</a></td><td>n/a (report dataset)</td></tr>
-      <tr><td><b>Code and reproducibility</b><br><span class="note">runnable, organized, unit tests</span></td><td>10</td><td colspan="2"><a href="lab.html">Code Lab</a> (run everything and the 31 tests live) · <a href="https://github.com/sahiljangra12/asda-final-project">GitHub</a> · fixed seeds</td></tr>
-      <tr><td><b>Understanding and Q&amp;A</b><br><span class="note">trace code, demo a test, derive at the board</span></td><td>10</td><td><a href="email-technical.html#code">Function map + 3 board derivations</a></td><td><a href="concrete-technical.html#code">Function map + 3 board derivations</a></td></tr>
+      <tr><td><b>Presentation</b><br><span class="note">coherent, readable visuals</span></td><td>10</td><td><a href="email.html?talk=1">Start presentation</a> · <a href="slides/Hillstrom_Presentation.pptx">PPTX</a></td><td>n/a (report dataset)</td></tr>
+      <tr><td><b>Code and reproducibility</b><br><span class="note">runnable, organized, unit tests</span></td><td>10</td><td colspan="2"><a href="lab.html">Code Lab</a> (run everything and all 41 tests live) · <a href="https://github.com/sahiljangra12/asda-final-project">GitHub</a> · fixed seeds</td></tr>
+      <tr><td><b>Understanding and Q&amp;A</b><br><span class="note">trace code, demo a test, derive at the board</span></td><td>10</td><td colspan="2"><a href="methods.html">Methods and Q&amp;A page</a>: every concept with its lecture, board derivation, function and unit test</td></tr>
     </table></div>
     <div class="grid2 even" style="margin-top:24px">
       <div class="panel"><h3>Project requirements</h3>
@@ -118,7 +119,7 @@ def beta_posterior(h, n, alpha0=1.0, beta0=1.0):
         <div class="kv"><span>Slides (PowerPoint)</span><b><a href="slides/Hillstrom_Presentation.pptx">.pptx</a></b></div>
         <div class="kv"><span>Source code for both analyses, with tests</span><b><a href="https://github.com/sahiljangra12/asda-final-project">src/, tests/</a></b></div>
         <div class="kv"><span>Interactive displays</span><b>this website</b></div>
-        <div class="kv"><span>Talk: 12 minutes including Q&amp;A · Dec 7 or 9</span><b>Present mode</b></div></div>
+        <div class="kv"><span>Talk: 12 minutes including Q&amp;A</span><b>Present mode</b></div></div>
     </div>
   </div>
 </section>
@@ -129,18 +130,19 @@ def beta_posterior(h, n, alpha0=1.0, beta0=1.0):
     <h2>Everything to reproduce it</h2>
     <div class="grid3" style="margin-top:26px">
       <div class="panel"><h3>Written report</h3><p class="small muted">Concrete analysis, 4 pages, LaTeX, lecture notation. Every number in it is generated by the code.</p><a class="btn sm" href="report/report.pdf">Open PDF</a></div>
-      <div class="panel"><h3>Slides</h3><p class="small muted">Email-experiment deck (PowerPoint) with speaker notes for four presenters.</p><a class="btn sm" href="slides/Hillstrom_Presentation.pptx">Download PPTX</a></div>
-      <div class="panel"><h3>Source code</h3><p class="small muted">Both analyses, the method library, 31 unit tests and this website, on GitHub.</p><a class="btn sm" href="https://github.com/sahiljangra12/asda-final-project">View on GitHub</a></div>
+      <div class="panel"><h3>Slides</h3><p class="small muted">Email-experiment deck (PowerPoint) with speaker notes for five presenters.</p><a class="btn sm" href="slides/Hillstrom_Presentation.pptx">Download PPTX</a></div>
+      <div class="panel"><h3>Source code</h3><p class="small muted">Both analyses, the method library, 41 unit tests and this website, on GitHub.</p><a class="btn sm" href="https://github.com/sahiljangra12/asda-final-project">View on GitHub</a></div>
     </div>
     <div class="scroll" style="margin-top:30px">
       <table>
         <tr><th>Concept</th><th>Lecture</th><th>Where it is used</th><th>Code</th></tr>
-        <tr><td>Welch's t-test, Bonferroni (p-hacking)</td><td>8</td><td>Email: revenue per customer</td><td><code>welch_t</code>, <code>bonferroni</code></td></tr>
-        <tr><td>Nonparametric bootstrap</td><td>9</td><td>Email: buyer × basket decomposition</td><td><code>bootstrap_two_sample</code></td></tr>
-        <tr><td>Beta–Binomial updating, Monte Carlo</td><td>5, 11</td><td>Email: conversion posteriors</td><td><code>beta_posterior</code>, <code>prob_greater</code></td></tr>
-        <tr><td>Least squares, diagnostics, collinearity</td><td>12–13</td><td>Concrete: the law and its residuals</td><td><code>ols</code>, <code>hat_diag</code>, <code>condition_number</code></td></tr>
-        <tr><td>Polynomial basis, AIC, BIC, K-fold CV</td><td>14–15</td><td>Concrete: age curve, model comparison</td><td><code>gaussian_ic</code>, <code>kfold_indices</code></td></tr>
-        <tr><td>Ridge and lasso</td><td>14, 16</td><td>Concrete: 44-term quadratic model</td><td><code>ridge</code>, <code>lasso</code></td></tr>
+        <tr><td>Randomized A/B test, test statistic, p-value, Type I error</td><td>L5–L7</td><td>Email: revenue per customer</td><td><code>welch_t</code>, <code>type1_demo</code></td></tr>
+        <tr><td>Nonparametric bootstrap</td><td>L6</td><td>Email: buyers × basket decomposition</td><td><code>bootstrap_two_sample</code></td></tr>
+        <tr><td>Beta–Binomial conjugate and sequential updating, Monte Carlo</td><td>L9–L10, L5</td><td>Email: which email converts better</td><td><code>beta_posterior</code>, <code>prob_greater</code></td></tr>
+        <tr><td>Logistic regression by maximum likelihood, odds ratios, AIC</td><td>L18, L8, L15</td><td>Email: for whom each email works</td><td><code>logistic_fit</code></td></tr>
+        <tr><td>Nonlinear least squares, diagnostics</td><td>L20, L13</td><td>Concrete: Abrams' law with strength gain</td><td><code>nls_fit</code>, <code>cooks_distance</code></td></tr>
+        <tr><td>B-splines, smoothing, additive model</td><td>L21</td><td>Concrete: free-shape check of the law</td><td><code>bspline_basis</code>, <code>gam_fit</code></td></tr>
+        <tr><td>Grouped K-fold CV, AIC/BIC, ridge and lasso; OLS baseline</td><td>L14–L16, L11–L12</td><td>Concrete: model comparison on unseen recipes</td><td><code>kfold_indices</code>, <code>ridge</code>, <code>lasso</code>, <code>ols</code></td></tr>
       </table>
     </div>
   </div>
@@ -151,9 +153,9 @@ def beta_posterior(h, n, alpha0=1.0, beta0=1.0):
   <span>Data: Hillstrom (2008) MineThatData challenge · Yeh (1998) UCI Concrete Compressive Strength</span>
 </div></footer>
 
-<script src="assets/js/core.js?v=22"></script>
-<script src="assets/js/home.js?v=22"></script>
-<script src="assets/js/talk.js?v=22"></script>
+<script src="assets/js/core.js?v=30"></script>
+<script src="assets/js/home.js?v=30"></script>
+<script src="assets/js/talk.js?v=30"></script>
 <script defer src="https://sahiljangra12.github.io/ask/ask.js" data-site="ASDA Final Project" data-claude="on"></script>
 </body>
 </html>

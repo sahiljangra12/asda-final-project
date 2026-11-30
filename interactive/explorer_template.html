@@ -75,7 +75,7 @@ code{font-size:14px;overflow-wrap:anywhere}
 </header>
 
 <section><div class="band">
-  <p class="concept">Concept 1 &middot; Bayesian Beta&ndash;Binomial updating (Lecture 11)</p>
+  <p class="concept">Bayesian Beta&ndash;Binomial updating (L9&ndash;L10)</p>
   <h2>Posterior conversion rate of each arm</h2>
   <p>Prior <i>&theta;</i> ~ Beta(<i>&alpha;</i><sub>0</sub>, <i>&beta;</i><sub>0</sub>); after <i>h</i> buyers out of <i>n</i> customers the posterior is Beta(<i>&alpha;</i><sub>0</sub>+<i>h</i>, <i>&beta;</i><sub>0</sub>+<i>n</i>&minus;<i>h</i>). Change the customers, the prior or the amount of data.</p>
   <div class="controls">
@@ -95,7 +95,7 @@ code{font-size:14px;overflow-wrap:anywhere}
 </div></section>
 
 <section><div class="band">
-  <p class="concept">Concept 2 &middot; Nonparametric bootstrap (Lecture 9)</p>
+  <p class="concept">Nonparametric bootstrap (L6)</p>
   <h2>Revenue lift = buyer effect &times; basket effect</h2>
   <p>Revenue per customer is <i>&mu;</i> = <i>p</i> &middot; <i>m</i> (share who buy &times; mean spend per buyer), so <i>&mu;<sub>T</sub></i>/<i>&mu;<sub>C</sub></i> = (<i>p<sub>T</sub></i>/<i>p<sub>C</sub></i>)(<i>m<sub>T</sub></i>/<i>m<sub>C</sub></i>). Each replicate resamples both arms with replacement and recomputes all three ratios.</p>
   <div class="controls">
@@ -117,9 +117,9 @@ code{font-size:14px;overflow-wrap:anywhere}
 </div></section>
 
 <section><div class="band">
-  <p class="concept">Concept 3 &middot; Welch's t-test and p-hacking (Lecture 8)</p>
-  <h2>Revenue per customer: three tests, one correction</h2>
-  <p>Welch's statistic <i>T<sub>W</sub></i> = (<i>X&#772;<sub>T</sub></i> &minus; <i>X&#772;<sub>C</sub></i>) / &radic;(<i>S<sub>T</sub></i><sup>2</sup>/<i>n<sub>T</sub></i> + <i>S<sub>C</sub></i><sup>2</sup>/<i>n<sub>C</sub></i>). Bonferroni multiplies each p-value by the number of tests (3). The men's-vs-women's difference does not survive the correction.</p>
+  <p class="concept">A/B test and Type I error (L5&ndash;L7)</p>
+  <h2>Revenue per customer: two planned tests</h2>
+  <p>Welch's statistic <i>T<sub>W</sub></i> = (<i>X&#772;<sub>T</sub></i> &minus; <i>X&#772;<sub>C</sub></i>) / &radic;(<i>S<sub>T</sub></i><sup>2</sup>/<i>n<sub>T</sub></i> + <i>S<sub>C</sub></i><sup>2</sup>/<i>n<sub>C</sub></i>). By the CLT it is approximately N(0,1) under H<sub>0</sub>. Each email vs control was planned in advance; men's vs women's was not, so its p-value is treated as weak evidence (every extra test adds Type I error risk).</p>
   <div class="scroll"><table id="welchTab"></table></div>
 </div></section>
 
@@ -318,8 +318,8 @@ function drawSeq() {
 
 // ---------- concept 3: Welch table ----------
 const lab = s => s.replace("Mens E-Mail", "Men's").replace("Womens E-Mail", "Women's").replace("No E-Mail", "control");
-$("welchTab").innerHTML = `<tr><th>Comparison (revenue per customer)</th><th>Difference</th><th>SE</th><th>T<sub>W</sub></th><th>p</th><th>Bonferroni p</th></tr>` +
-  DATA.results.welch.map(w => `<tr><td>${esc(lab(w.comparison))}</td><td>$${fmt(w.diff)}</td><td>${fmt(w.se, 3)}</td><td>${fmt(w.t)}</td><td>${w.p < 1e-4 ? w.p.toExponential(1) : fmt(w.p, 4)}</td><td><b>${w.p_bonf < 1e-4 ? w.p_bonf.toExponential(1) : fmt(Math.min(1, w.p_bonf), 4)}</b>${w.p_bonf < .05 ? "" : " &nbsp;not significant"}</td></tr>`).join("");
+$("welchTab").innerHTML = `<tr><th>Comparison (revenue per customer)</th><th>Difference</th><th>SE</th><th>T<sub>W</sub></th><th>p</th><th>Planned?</th></tr>` +
+  DATA.results.welch.map(w => `<tr><td>${esc(lab(w.comparison))}</td><td>$${fmt(w.diff)}</td><td>${fmt(w.se, 3)}</td><td>${fmt(w.t)}</td><td>${w.p < 1e-4 ? w.p.toExponential(1) : fmt(w.p, 4)}</td><td><b>${w.primary ? "yes" : "no"}</b></td></tr>`).join("");
 
 // ---------- first draw + redraw on resize or theme change ----------
 drawPost(); runBoot(false); drawSeq();

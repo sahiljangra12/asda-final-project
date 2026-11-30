@@ -7,12 +7,12 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b0c0e'/%3E%3Ccircle cx='10' cy='16' r='3' fill='%238c8c8c'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23257de0'/%3E%3Ccircle cx='22' cy='16' r='3' fill='%23f47230'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/site.css?v=22">
+<link rel="stylesheet" href="assets/css/site.css?v=30">
 </head>
 <body>
 <nav class="nav" aria-label="Main">
   <a class="brand" href="index.html">ASDA <span>Final Project</span></a>
-  <div class="links"><a href="index.html">Home</a><a href="email.html">Email</a><a href="concrete.html" aria-current="page">Concrete</a><a href="lab.html">Code Lab</a></div>
+  <div class="links"><a href="index.html">Home</a><a href="email.html">Email</a><a href="concrete.html" aria-current="page">Concrete</a><a href="lab.html">Code Lab</a><a href="methods.html">Methods</a></div>
   <button class="btn sm present-btn" type="button">Present</button>
 </nav>
 
@@ -21,13 +21,13 @@
   <svg class="bg" id="heroCurves" aria-hidden="true"></svg>
   <div class="scrim"></div>
   <div class="wrap">
-    <p class="kicker">Mission 02 · 1,030 concrete cylinders crushed in a lab</p>
+    <p class="kicker">Mission 02 · our report dataset · 1,030 concrete cylinders crushed in a lab</p>
     <h1>What makes concrete<br>strong?</h1>
-    <p class="say">In 1918 an engineer, Duff Abrams, claimed that <b>one number</b> decides it: how much water you mix in per kilo of cement. <span class="wide-only">Every dot in the picture is one tested cylinder; the curves are his rule, fitted to our data.</span> We put his rule on trial.</p>
+    <p class="say">In 1918 Duff Abrams claimed that <b>one number</b> decides it: how much water you mix in per kilo of cement. We write his idea, and how concrete hardens with time, as <b>one equation</b> and put it on trial against flexible models.</p>
     <div class="proofs" style="max-width:62ch">
-      <div class="proof"><span class="ic info">1</span><span><b>Is the 1918 rule still right?</b> How much of the strength does that one ratio explain?</span></div>
-      <div class="proof"><span class="ic info">2</span><span><b>Does the full recipe add anything?</b> Do we predict <i>new</i> recipes better with every ingredient?</span></div>
-      <div class="proof"><span class="ic info">3</span><span><b>Would a computer find the same rule</b> if we let it pick from all the ingredients on its own?</span></div>
+      <div class="proof"><span class="ic info">1</span><span><b>Does a physical law, fitted as a curve, explain strength?</b> What does it say about slag and fly ash?</span></div>
+      <div class="proof"><span class="ic info">2</span><span><b>Does a flexible spline model, free to bend, find the same shapes?</b> Where does the law go wrong?</span></div>
+      <div class="proof"><span class="ic info">3</span><span><b>On recipes never seen before, how close does the law get</b> to a 44-term black box?</span></div>
     </div>
   </div>
 </section>
@@ -36,15 +36,15 @@
 <section class="chapter slide alt" id="s2" data-title="The data">
   <div class="wrap split">
     <div>
-      <p class="kicker">The data</p>
+      <p class="kicker">The data · L3 (variables in real data)</p>
       <h2 class="claim">More water, weaker concrete</h2>
-      <p class="say">A lab mixed <b id="nMix">–</b> different recipes, poured cylinders and crushed them after 1 day to 1 year. That gives <b id="nObs">–</b> strength readings. Concrete is mostly stone and sand held together by a paste of water and <b>binder</b>: cement plus two cheaper industrial leftovers, slag and fly ash.</p>
+      <p class="say">A lab mixed <b id="nMix">–</b> different recipes, poured cylinders and crushed them after 1 day to 1 year: <b id="nObs">–</b> strength readings. Concrete is stone and sand held together by a paste of water and <b>binder</b>: cement plus two cheaper industrial leftovers, slag and fly ash.</p>
       <div class="proofs">
-        <div class="proof"><span class="ic">✓</span><span>The key number is the <span class="hl">water / binder ratio</span>: kilos of water per kilo of binder. Watery paste (right side of the chart) is weak; thick paste (left) is strong. Older concrete (darker dots) is stronger.</span></div>
+        <div class="proof"><span class="ic">✓</span><span>The key number is the <span class="hl">water / binder ratio</span>: kilos of water per kilo of binder. Watery paste (right) is weak; thick paste (left) is strong. Older concrete (darker dots) is stronger.</span></div>
       </div>
       <details class="math"><summary>Show the statistics</summary><div class="body">
-        <p>Source: I-C. Yeh (1998), UCI Concrete Compressive Strength data. Unit of observation: one cylinder test. Outcome: compressive strength f (MPa), range 2.3–82.6. Inputs: cement, slag, fly ash, water, superplasticizer, coarse and fine aggregate (kg/m³), age (days). No missing values.</p>
-        <p><b id="nMulti">–</b> recipes were tested at several ages and <b id="nDup">–</b> rows are exact repeats, so the 1,030 rows are <b>not</b> 1,030 independent recipes. This matters for testing (screen 5).</p></div></details>
+        <p>Source: I-C. Yeh (1998), UCI. Unit: one cylinder test. Outcome: compressive strength f (MPa), 2.3–82.6. Inputs: cement, slag, fly ash, water, superplasticizer, coarse and fine aggregate (kg/m³), age (days). No missing values.</p>
+        <p><b id="nMulti">–</b> recipes were tested at several ages and <b id="nDup">–</b> rows are exact repeats, so the rows are not independent recipes. This shapes how we test models (screen 7).</p></div></details>
     </div>
     <div>
       <div class="fig" style="min-height:min(470px,58vh)"><svg id="scatter" aria-label="Strength against water/binder ratio"></svg></div>
@@ -57,24 +57,30 @@
 <section class="chapter slide" id="s3" data-title="Finding 1">
   <div class="wrap split">
     <div>
-      <p class="kicker"><i>Finding 1</i> · Question 1</p>
-      <h2 class="claim">One ratio explains most of the strength</h2>
-      <p class="say">Just two things, the water / binder ratio and the age, explain <span class="hl" id="r2">–</span> of why some cylinders are stronger than others. Every extra <b>0.1</b> of water per kilo of binder costs about <span class="hlo" id="per01">–</span> of the strength.</p>
+      <p class="kicker"><i>Finding 1</i> · Question 1 · nonlinear regression (L20)</p>
+      <h2 class="claim">One equation with 8 numbers explains <span id="r2big">–</span> of strength</h2>
+      <p class="say">Strength falls <b>exponentially</b> as the paste gets runnier (Abrams), and rises with age along a curve that <b>levels off</b>. Every extra <b>0.1</b> of water per kilo of binder costs about <span class="hlo" id="per01">–</span> of the strength.</p>
       <div class="proofs">
-        <div class="proof"><span class="ic">✓</span><span><b>Try it.</b> Move the slider: thicker paste gives stronger concrete, at every age.</span></div>
-        <div class="proof"><span class="ic">✓</span><span><b>Not luck.</b> The ratio's effect is <b id="tWB">–</b> standard errors away from zero. Fitting only the 28-day tests gives almost the same slope (<b id="slope28">–</b> vs <b id="slopeAll">–</b>).</span></div>
+        <div class="proof"><span class="ic">✓</span><span><b>Try it.</b> Design a recipe on the right: the equation predicts its strength at any age.</span></div>
+        <div class="proof"><span class="ic">✓</span><span><b>Not luck.</b> The water effect k is <b id="tK">–</b> standard errors from zero, and the fit converged in <b id="iters">–</b> steps.</span></div>
       </div>
       <details class="math"><summary>Show the statistics</summary><div class="body">
-        <p><b>Method: multiple linear regression by least squares (Lectures 12–13).</b> Abrams' law f = A / B<sup>w/b</sup> becomes linear after taking logs, so we fit</p>
-        <div class="f">log f<sub>i</sub> = β₀ + β₁ (w/b)<sub>i</sub> + β₂ a<sub>i</sub> + β₃ a<sub>i</sub>² + ε<sub>i</sub>, &nbsp; a = log(age / 28)</div>
-        <div class="f">β̂ = (XᵀX)⁻¹Xᵀy, &nbsp; Var(β̂ | X) = σ²(XᵀX)⁻¹</div>
-        <div id="coefTab"></div>
-        <p>A change of 0.1 in w/b multiplies strength by e<sup>0.1 β₁</sup>. With water / <i>cement</i> (Abrams' original ratio) R² is only <b id="r2wc">–</b>: counting slag and fly ash as binder matters.</p></div></details>
+        <p><b>Method: parametric nonlinear regression Y = f(X; θ) + ε, fitted by nonlinear least squares (L20).</b> With Gaussian errors this is the maximum-likelihood estimate (L8). On the log scale:</p>
+        <div class="f">log f = log A − k·(w/b) + δ<sub>s</sub>·s + δ<sub>a</sub>·a + β<sub>sp</sub>·sp + log( t / (c + t) ),&nbsp; c = e<sup>γ₀ + γ<sub>s</sub>s + γ<sub>a</sub>a</sup></div>
+        <p>s, a = slag and fly-ash shares of the binder; t = age (days); c = days to reach half the long-run strength. Minimized RSS(θ) = Σ (y<sub>i</sub> − f(x<sub>i</sub>; θ))² by Levenberg–Marquardt (Gauss–Newton steps). SE from σ̂²(JᵀJ)<sup>−1</sup>, J = ∂f/∂θ.</p>
+        <div id="lawTab"></div></div></details>
     </div>
     <div>
-      <div class="controls"><label class="range">Water / binder <input id="wb" type="range" min="25" max="90" value="50" aria-label="Water to binder ratio"><b id="wbLab">0.50</b></label><div class="seg" id="segAge" role="group" aria-label="Age"></div></div>
-      <div class="eq" style="margin-top:14px"><div class="tile good"><b id="pred">–</b><span>Predicted strength</span><small id="predCI"></small></div></div>
-      <div class="fig" style="min-height:min(380px,46vh);margin-top:10px"><svg id="curves" aria-label="Fitted law by age"></svg></div>
+      <div class="panel" style="padding:14px 16px">
+        <div class="controls" style="gap:10px 18px">
+          <label class="range">Water / binder <input id="wb" type="range" min="25" max="90" value="50"><b id="wbLab">0.50</b></label>
+          <label class="range">Slag share <input id="sl" type="range" min="0" max="60" value="0"><b id="slLab">0%</b></label>
+          <label class="range">Fly-ash share <input id="as" type="range" min="0" max="40" value="0"><b id="asLab">0%</b></label>
+        </div>
+        <div class="seg" id="segAge" role="group" aria-label="Age" style="margin-top:10px"></div>
+      </div>
+      <div class="eq" style="margin-top:12px"><div class="tile good"><b id="pred">–</b><span>Predicted strength</span><small id="predCI"></small></div></div>
+      <div class="fig" style="min-height:min(330px,40vh);margin-top:10px"><svg id="curves" aria-label="The law over age"></svg></div>
     </div>
   </div>
 </section>
@@ -83,17 +89,17 @@
 <section class="chapter slide alt" id="s4" data-title="Checking the model">
   <div class="wrap split">
     <div>
-      <p class="kicker">Not fooling ourselves · 1</p>
-      <h2 class="claim">Raw strength breaks the model. Log strength fixes it.</h2>
-      <p class="say">A good model leaves leftovers (errors) that look like random noise around zero. Flip between the two versions.</p>
+      <p class="kicker">Not fooling ourselves · diagnostics (L13)</p>
+      <h2 class="claim">A straight line on raw MPa breaks. The law on log MPa works.</h2>
+      <p class="say">A good model leaves mistakes that look like random noise around zero. Flip between a plain linear regression on raw strength and our nonlinear law.</p>
       <div class="proofs">
-        <div class="proof"><span class="ic warn">!</span><span><b>Raw MPa:</b> the errors bend in a curve, and <b id="nNeg">–</b> cylinders get a <b>negative</b> predicted strength, which is impossible.</span></div>
-        <div class="proof"><span class="ic">✓</span><span><b>log MPa</b> (Abrams' own form): the curve disappears, no impossible predictions, and no single cylinder pulls the fit around (largest influence, Cook's D = <b id="maxCook">–</b>).</span></div>
+        <div class="proof"><span class="ic warn">!</span><span><b>Linear, raw MPa:</b> the mistakes bend in a curve and <b id="nNeg">–</b> cylinders get a <b>negative</b> predicted strength, which is impossible.</span></div>
+        <div class="proof"><span class="ic">✓</span><span><b>Nonlinear law, log MPa:</b> no bend, no impossible predictions, and no single cylinder pulls the fit (largest Cook's distance <b id="maxCook">–</b>).</span></div>
       </div>
-      <div class="controls" style="margin-top:16px"><div class="seg" id="segScale" role="group" aria-label="Scale"></div></div>
+      <div class="controls" style="margin-top:16px"><div class="seg" id="segScale" role="group" aria-label="Model"></div></div>
       <details class="math"><summary>Show the statistics</summary><div class="body">
-        <p><b>Method: regression diagnostics (Lecture 13).</b> Residuals e = y − Xβ̂; hat matrix H = X(XᵀX)⁻¹Xᵀ with leverages h<sub>ii</sub>; studentized residuals e<sub>i</sub>/(σ̂√(1−h<sub>ii</sub>)); Cook's distance D<sub>i</sub> = e<sub>i</sub>² h<sub>ii</sub> / (q σ̂² (1−h<sub>ii</sub>)²).</p>
-        <p>Remaining issue: young concrete varies relatively more, so variance is not perfectly constant on either scale. That is why every model below is judged by error on unseen recipes, which does not rely on that assumption.</p></div></details>
+        <p><b>Method: residual diagnostics (L13).</b> Residuals e<sub>i</sub> = y<sub>i</sub> − f(x<sub>i</sub>; θ̂). For the nonlinear model, leverage comes from the linearized hat matrix H = J(JᵀJ)<sup>−1</sup>Jᵀ at θ̂; Cook's distance D<sub>i</sub> = e<sub>i</sub>² h<sub>ii</sub> / (k σ̂² (1 − h<sub>ii</sub>)²). Normal Q–Q correlation of studentized residuals: <b id="qq">–</b>.</p>
+        <p>Collinearity: the largest correlation between two parameter estimates is <b id="maxCorr">–</b>; the 44-term quadratic model is far worse, κ(XᵀX) ≈ 6 × 10⁶.</p></div></details>
     </div>
     <div><div class="fig" style="min-height:min(440px,54vh)"><svg id="rvf" aria-label="Residuals against fitted values"></svg></div>
       <p class="note" id="rvfNote"></p></div>
@@ -101,64 +107,64 @@
 </section>
 
 <!-- 5 -->
-<section class="chapter slide" id="s5" data-title="A fair exam">
+<section class="chapter slide" id="s5" data-title="Finding 2">
   <div class="wrap split">
     <div>
-      <p class="kicker">Not fooling ourselves · 2</p>
-      <h2 class="claim">Every model sits an exam on unseen recipes</h2>
-      <p class="say">A model can memorise the data it was fitted on. So we lock away <b>85 whole recipes</b> (orange) before fitting anything, and only use them at the very end. The same recipe tested at 7 and at 28 days always lands on the same side, so no answer leaks.</p>
+      <p class="kicker"><i>Finding 2</i> · what replaces cement · L20</p>
+      <h2 class="claim">Slag starts slow but catches up. Fly ash never does.</h2>
+      <p class="say">The equation has separate dials for <b>how strong</b> concrete ends up and <b>how fast</b> it gets there. Replacing 30% of the cement:</p>
       <div class="proofs">
-        <div class="proof"><span class="ic">✓</span><span><b>Simpler wins ties.</b> Inside the training recipes we also hold out one tenth at a time (cross-validation) to choose how bendy the age curve should be. Adding more age terms barely moves the error, so we keep the simple curve.</span></div>
+        <div class="proof"><span class="ic warn">!</span><span><b>Slag</b> slows hardening: half-strength takes <b id="dSlag">–</b> days instead of <b id="dCem">–</b>. But the end strength is unchanged (<b id="uSlag">–</b>), so by one year it has caught up.</span></div>
+        <div class="proof"><span class="ic warn">!</span><span><b>Fly ash</b> lowers the end strength by about <b id="uAsh">–</b> and stays behind at every age.</span></div>
       </div>
-      <div class="controls" style="margin-top:16px"><button class="btn sm solid" id="reshuf" type="button">Draw a new exam</button></div>
       <details class="math"><summary>Show the statistics</summary><div class="body">
-        <p><b>Method: model selection with AIC, BIC and grouped K-fold cross-validation (Lectures 14–15).</b> Gaussian log-likelihood: −2ℓ̂ = n log(RSS/n) + n log 2π + n. AIC = −2ℓ̂ + 2k, BIC = −2ℓ̂ + k log n. CV: 10 folds formed from whole mixtures, error = mean squared error on log f.</p>
-        <div id="degTab"></div>
-        <p>AIC picks degree <b id="dA">–</b>, BIC picks <b id="dB">–</b>, the one-standard-error CV rule picks <b id="d1">–</b>. All CV errors lie within one SE of each other, so we use degree 2.</p></div></details>
+        <p>Long-run strength multiplier e<sup>δ·share</sup>; half-strength time c = e<sup>γ₀ + γ·share</sup>. Slag: δ<sub>s</sub> = <b id="dS">–</b>, γ<sub>s</sub> = <b id="gS">–</b>. Fly ash: δ<sub>a</sub> = <b id="dA">–</b>, γ<sub>a</sub> = <b id="gA">–</b> (estimate ± SE).</p>
+        <p>An association across lab recipes, not a controlled swap experiment (L7).</p></div></details>
     </div>
-    <div><div class="pplwrap" style="min-height:min(430px,52vh)"><canvas id="mixGrid" aria-label="427 recipes split into training and exam"></canvas></div>
-      <p class="note" id="mixNote"></p></div>
+    <div><div class="controls"><label class="range">Share replaced <input id="shr" type="range" min="0" max="60" value="30"><b id="shrLab">30%</b></label></div>
+      <div class="fig" style="min-height:min(440px,54vh);margin-top:10px"><svg id="gain" aria-label="Strength gain over time"></svg></div>
+      <p class="note">Predicted strength at water/binder 0.5 for an all-cement binder and with part of the cement replaced.</p></div>
   </div>
 </section>
 
 <!-- 6 -->
-<section class="chapter slide alt" id="s6" data-title="Finding 2">
+<section class="chapter slide alt" id="s6" data-title="Finding 3">
   <div class="wrap split">
     <div>
-      <p class="kicker"><i>Finding 2</i> · Question 2</p>
-      <h2 class="claim">The 1918 rule does most of the work</h2>
-      <p class="say">The binder recipe adds only a little. On the 85 locked-away recipes, Abrams' 1918 version misses by about <b id="e_wc">–</b>. Counting slag and fly ash as binder cuts that to <span class="hl" id="e_wb">–</span>. Throwing in every ingredient with no physics does no better (<b id="e_ing">–</b>).</p>
+      <p class="kicker"><i>Finding 3</i> · Question 2 · splines and additive models (L21)</p>
+      <h2 class="claim">A flexible model, free to bend, rediscovers the law</h2>
+      <p class="say">The spline model is given no formula: each ingredient gets a smooth curve that can take <b>any shape</b>. Pick an input. Blue: what the data say. Orange dashes: what the 1918 law says.</p>
       <div class="proofs">
-        <div class="proof"><span class="ic">✓</span><span><b>Best value:</b> the rule plus <i>what the binder is made of</i> (10 terms) misses by <b id="e_plus">–</b>, close to a 44-term black box (<b id="e_quad">–</b>) that nobody can interpret.</span></div>
+        <div class="proof"><span class="ic">✓</span><span><b>Water / binder:</b> the free curve lies on the law's straight line (on the log scale) almost exactly, within <b id="curv">–</b>.</span></div>
+        <div class="proof"><span class="ic warn">!</span><span><b>Age:</b> the law levels off by about 3 months, but the data keep gaining strength up to a year. That is where the law is too simple.</span></div>
       </div>
+      <div class="controls" style="margin-top:14px"><div class="seg" id="segTerm" role="group" aria-label="Input"></div></div>
       <details class="math"><summary>Show the statistics</summary><div class="body">
-        <p>Typical miss = mean absolute percentage error on the held-out mixtures. Same ranking by root-mean-squared error of log f (table). The 44-term model has all squares and pairwise products of the 8 inputs; its XᵀX has condition number about 6 × 10⁶, so individual coefficients are unstable even though predictions are fine. Ridge and lasso tame that (next screen).</p>
-        <div id="cmpTab"></div></div></details>
+        <p><b>Method: generalized additive model of penalized B-splines (L21).</b> log f = α + s₁(w/b) + s₂(log age) + s₃(slag share) + s₄(ash share) + s₅(sp) + ε. Each s<sub>j</sub> is a cubic B-spline basis expansion with 12 functions; roughness is penalized by λ Σ (second differences of coefficients)², so</p>
+        <div class="f">β̂ = (XᵀX + λ DᵀD)<sup>−1</sup> Xᵀy,&nbsp; effective df = trace(H)</div>
+        <p>λ chosen by grouped 10-fold cross-validation (L14): λ = <b id="gLam">–</b>, effective df = <b id="gEdf">–</b> (versus 8 parameters for the law), R² = <b id="gR2">–</b>.</p></div></details>
     </div>
-    <div><div class="fig" style="min-height:min(440px,54vh)"><svg id="cmpBars" aria-label="Typical prediction error on unseen recipes"></svg></div>
-      <p class="note">Shorter bar = better. Each model was fitted on the training recipes only, then asked to predict the locked-away ones.</p></div>
+    <div><div class="fig" style="min-height:min(450px,55vh)"><svg id="gamPlot" aria-label="Spline effect against the law"></svg></div>
+      <p class="note">Vertical axis: effect on log strength (0.1 ≈ 10% stronger). Curves are centred, so only their shape matters.</p></div>
   </div>
 </section>
 
 <!-- 7 -->
-<section class="chapter slide" id="s7" data-title="Finding 3">
+<section class="chapter slide" id="s7" data-title="A fair exam">
   <div class="wrap split">
     <div>
-      <p class="kicker"><i>Finding 3</i> · Question 3</p>
-      <h2 class="claim">Left alone, the computer picks the 1918 ratio first</h2>
-      <p class="say">We give the lasso all eleven candidates: both ratios, all seven raw amounts and age. It has a budget: the stricter it is, the fewer ingredients it may use. Drag the slider from <b>strict</b> to <b>free</b>.</p>
+      <p class="kicker">Not fooling ourselves · validation (L14)</p>
+      <h2 class="claim">Every model sits an exam on unseen recipes</h2>
+      <p class="say">A model can memorise the data it was fitted on. So we lock away <b>85 whole recipes</b> (orange) before fitting anything, and use them only at the very end. A recipe tested at 7 and at 28 days always lands on one side, so no answer leaks.</p>
       <div class="proofs">
-        <div class="proof"><span class="ic">✓</span><span>With the tightest budget only <span class="hl">water / binder</span> and <b>age</b> survive. Abrams' water / <i>cement</i> comes in later, then the raw amounts. The data rediscovers the physics on its own.</span></div>
+        <div class="proof"><span class="ic">✓</span><span><b>Practice exams too.</b> Inside the training recipes we hold out one tenth at a time (10-fold cross-validation) to choose the spline smoothness and the ridge and lasso penalties.</span></div>
       </div>
-      <div class="controls" style="margin-top:16px"><label class="range">Strict <input id="lam" type="range" min="0" max="100" value="12" aria-label="Lasso budget"> Free</label></div>
+      <div class="controls" style="margin-top:16px"><button class="btn sm solid" id="reshuf" type="button">Draw a new exam</button></div>
       <details class="math"><summary>Show the statistics</summary><div class="body">
-        <p><b>Method: lasso and ridge (Lectures 14 and 16).</b> Columns standardized, then</p>
-        <div class="f">lasso: min ‖y − β₀ − Zβ‖² + λ Σ|β<sub>j</sub>| &nbsp;&nbsp; ridge: β̂ = (ZᵀZ + λI)⁻¹Zᵀy</div>
-        <p>Solved by coordinate descent: each step is a soft-threshold S(z, λ/2) = sign(z)·max(|z| − λ/2, 0), which sets small coefficients exactly to zero. Ridge only shrinks, never drops. λ chosen by grouped 10-fold CV for the comparison on screen 6.</p>
-        <p id="entry"></p></div></details>
+        <p><b>Method: train / validation / test split and grouped K-fold CV (L14).</b> Test error is never used to choose anything. Folds are formed from whole mixtures (groups), because tests of one mixture share its batch and are not independent.</p></div></details>
     </div>
-    <div><div class="fig" style="min-height:min(460px,56vh)"><svg id="coefBars" aria-label="Lasso coefficients"></svg></div>
-      <p class="note" id="lamNote"></p></div>
+    <div><div class="pplwrap" style="min-height:min(430px,52vh)"><canvas id="mixGrid" aria-label="427 recipes split into training and exam"></canvas></div>
+      <p class="note" id="mixNote"></p></div>
   </div>
 </section>
 
@@ -166,64 +172,82 @@
 <section class="chapter slide alt" id="s8" data-title="Finding 4">
   <div class="wrap split">
     <div>
-      <p class="kicker"><i>Finding 4</i> · What the binder is made of</p>
-      <h2 class="claim">Slag pays off by year one. Fly ash never catches up.</h2>
-      <p class="say">Swap <b>30%</b> of the cement for slag or fly ash, keeping the water / binder ratio the same. Compared with pure cement:</p>
+      <p class="kicker"><i>Finding 4</i> · Question 3 · generalization (L14–L16)</p>
+      <h2 class="claim">The law gets within 3 points of a 44-term black box</h2>
+      <p class="say">On the 85 locked-away recipes, the 8-number law misses by about <span class="hl" id="eLaw">–</span>. The flexible spline model: <b id="eGam">–</b>. A 44-term model with every ingredient pair, tamed by ridge or lasso: <b id="eBox">–</b>.</p>
       <div class="proofs">
-        <div class="proof"><span class="ic warn">!</span><span>At 1 week both are clearly weaker (about <b id="r7">–</b>).</span></div>
-        <div class="proof"><span class="ic">✓</span><span>By 1 year slag concrete is <span class="hl" id="slag365">–</span>; fly ash is still <b id="ash365">–</b>. Both are cheaper and produce less CO₂ than cement.</span></div>
+        <div class="proof"><span class="ic">✓</span><span><b>The trade-off (L16):</b> each step down buys a little accuracy and loses a lot of meaning. Only the law tells an engineer <i>why</i>.</span></div>
       </div>
       <details class="math"><summary>Show the statistics</summary><div class="body">
-        <p>From the 10-term model: log f = β₀ + β₁ w/b + β₂ slag share + β₃ ash share + β₄ superplast. + age terms + interactions of w/b, slag share and ash share with log age. The change at age t for a 0.3 share is exp(0.3(β<sub>share</sub> + β<sub>share×a</sub> a<sub>t</sub>)) − 1.</p>
-        <div id="plusTab"></div>
-        <p>This is an association across lab recipes, not a controlled swap experiment.</p></div></details>
+        <p>Typical miss = mean absolute percentage error on the held-out mixtures. AIC (L15) prefers the 8-parameter law to the 3-parameter law (<b id="aicL">–</b> vs <b id="aicS">–</b>). For the 44-term model, CV chose almost no ridge or lasso penalty: with 813 tests, 44 terms are not too many.</p>
+        <div id="cmpTab"></div></div></details>
     </div>
-    <div><div class="fig" style="min-height:min(440px,54vh)"><svg id="swap" aria-label="Strength change from replacing 30% of cement"></svg></div>
-      <p class="note">Bars: % change in strength versus an all-cement binder with the same water / binder ratio.</p></div>
+    <div><div class="fig" style="min-height:min(440px,54vh)"><svg id="cmpBars" aria-label="Typical prediction error on unseen recipes"></svg></div>
+      <p class="note">Shorter bar = better. Each model was fitted on the training recipes only, then asked to predict the locked-away ones.</p></div>
   </div>
 </section>
 
 <!-- 9 -->
-<section class="chapter slide" id="s9" data-title="Why trust it">
-  <div class="wrap">
-    <p class="kicker">Why you can believe this</p>
-    <h2 class="claim">Four reasons to trust the result</h2>
-    <div class="trust">
-      <div class="t"><div class="ic">✓</div><h3>Graded on unseen recipes</h3><p>Every number on screen 6 comes from recipes locked away before fitting, never from the data the model saw.</p></div>
-      <div class="t"><div class="ic">✓</div><h3>We checked the leftovers</h3><p>On the log scale the errors look like noise, nothing predicts below zero, and no single cylinder drives the fit.</p></div>
-      <div class="t"><div class="ic">✓</div><h3>Simple beat fancy</h3><p>AIC, BIC and cross-validation all say extra curve terms add almost nothing, so we did not over-fit.</p></div>
-      <div class="t"><div class="ic">✓</div><h3>Physics and data agree</h3><p>The lasso picks the ratio first, and the slope is the same using only 28-day tests.</p></div>
+<section class="chapter slide" id="s9" data-title="Finding 5">
+  <div class="wrap split">
+    <div>
+      <p class="kicker"><i>Finding 5</i> · regularization (L16)</p>
+      <h2 class="claim">Left alone, the lasso picks the 1918 ratio first</h2>
+      <p class="say">We give the lasso eleven candidates: both ratios, all seven raw amounts and age. It works to a budget: the stricter it is, the fewer it may use. Drag from <b>strict</b> to <b>free</b>.</p>
+      <div class="proofs">
+        <div class="proof"><span class="ic">✓</span><span>With the tightest budget only <span class="hl">water / binder</span> and <b>age</b> survive. Abrams' water / <i>cement</i> comes later, then the raw amounts.</span></div>
+      </div>
+      <div class="controls" style="margin-top:16px"><label class="range">Strict <input id="lam" type="range" min="0" max="100" value="12" aria-label="Lasso budget"> Free</label></div>
+      <details class="math"><summary>Show the statistics</summary><div class="body">
+        <p><b>Method: lasso (L16).</b> Standardized columns; min ‖y − β₀ − Zβ‖² + λ Σ|β<sub>j</sub>|, by coordinate descent with soft-thresholding S(z, λ/2) = sign(z)·max(|z| − λ/2, 0). In Bayesian terms (L16) it is the MAP estimate under Laplace priors; ridge corresponds to Gaussian priors.</p>
+        <p id="entry"></p></div></details>
     </div>
-    <div class="grid2 even" style="margin-top:22px">
-      <div class="rec"><h3>So what should a builder do?</h3><p>Control <b>water per kilo of binder</b> first: it matters more than anything else in the recipe. Slag is a good cement substitute if you can wait for strength; fly ash costs some strength even after a year.</p></div>
-      <div class="panel"><h3>What this cannot tell us</h3>
-        <div class="kv"><span>One lab's recipes (Taiwan, 1990s), not a controlled experiment: these are associations.</span></div>
-        <div class="kv"><span>Typical miss is still ~15–20%: curing conditions and materials quality are not in the data.</span></div>
-        <div class="kv"><span>Only ages 1–365 days and w/b 0.24–0.90; outside that range, predictions are guesses.</span></div>
-        <div class="kv"><span>In the 44-term model, single coefficients are unstable (collinearity), so we interpret only the small models.</span></div></div>
-    </div>
+    <div><div class="fig" style="min-height:min(460px,56vh)"><svg id="coefBars" aria-label="Lasso coefficients"></svg></div>
+      <p class="note" id="lamNote"></p></div>
   </div>
 </section>
 
 <!-- 10 -->
-<section class="chapter slide alt" id="s10" data-title="Under the hood">
+<section class="chapter slide alt" id="s10" data-title="Why trust it">
   <div class="wrap">
-    <p class="kicker">For the curious and for Q&amp;A</p>
-    <h2 class="claim">Everything is checkable</h2>
-    <div class="grid3" style="margin-top:26px">
-      <div class="panel"><h3>Run the real code</h3><p class="small">Our Python regression, model selection, ridge and lasso, plus the unit tests, run live in your browser.</p><a class="btn sm solid" href="lab.html#concrete">Open the Code Lab</a></div>
-      <div class="panel"><h3>Full technical version</h3><p class="small">Every rubric section: variable table, diagnostics, live CV, penalty paths, results table, board derivations.</p><a class="btn sm" href="concrete-technical.html">Technical page</a></div>
-      <div class="panel"><h3>Back to mission 01</h3><p class="small">A real experiment on 64,000 shoppers: do marketing emails make money?</p><a class="btn sm" href="email.html">Mission 01 · Email</a></div>
+    <p class="kicker">Why you can believe this</p>
+    <h2 class="claim">Four reasons to trust the result</h2>
+    <div class="trust">
+      <div class="t"><div class="ic">✓</div><h3>Graded on unseen recipes</h3><p>Every accuracy number comes from recipes locked away before fitting.</p></div>
+      <div class="t"><div class="ic">✓</div><h3>We checked the mistakes</h3><p>On the log scale the law's errors look like noise, nothing predicts below zero, and no single cylinder drives the fit.</p></div>
+      <div class="t"><div class="ic">✓</div><h3>A free model agrees</h3><p>The spline model, given no formula, draws the same water curve as the 1918 law.</p></div>
+      <div class="t"><div class="ic">✓</div><h3>The lasso agrees</h3><p>Choosing freely among eleven inputs, it keeps water / binder first.</p></div>
+    </div>
+    <div class="grid2 even" style="margin-top:22px">
+      <div class="rec"><h3>So what should a builder do?</h3><p>Control <b>water per kilo of binder</b> first. Slag is a good cement substitute if you can wait a few months; fly ash costs about a fifth of the strength for good.</p></div>
+      <div class="panel"><h3>What this cannot tell us</h3>
+        <div class="kv"><span>One lab's recipes (Taiwan, 1990s), not a controlled experiment: associations, not proven causes.</span></div>
+        <div class="kv"><span>Typical miss is still about 15–19%: curing conditions and material quality are not in the data.</span></div>
+        <div class="kv"><span>The law's age curve levels off too early; the spline model shows gains continue to a year.</span></div>
+        <div class="kv"><span>Ages 1–365 days and w/b 0.24–0.90 only; outside that range, predictions are guesses.</span></div></div>
     </div>
   </div>
 </section>
 
-<nav class="slidenav" aria-label="Slides"><button type="button" id="prevS" aria-label="Previous">‹</button><span id="slideLab">1 / 10</span><button type="button" id="nextS" aria-label="Next">›</button></nav>
+<!-- 11 -->
+<section class="chapter slide" id="s11" data-title="Under the hood">
+  <div class="wrap">
+    <p class="kicker">For the curious and for Q&amp;A</p>
+    <h2 class="claim">Everything is checkable</h2>
+    <div class="grid3" style="margin-top:26px">
+      <div class="panel"><h3>Run the real code</h3><p class="small">Our Python nonlinear least squares, spline model, ridge and lasso, plus every unit test, run live in your browser.</p><a class="btn sm solid" href="lab.html#concrete">Open the Code Lab</a></div>
+      <div class="panel"><h3>The written report</h3><p class="small">Four pages, LaTeX, every number generated by the code.</p><a class="btn sm" href="report/report.pdf">Open the report (PDF)</a></div>
+      <div class="panel"><h3>Mission 01</h3><p class="small">A real experiment on 64,000 shoppers: do marketing emails make money?</p><a class="btn sm" href="email.html">Mission 01 · Email</a></div>
+    </div>
+  </div>
+</section>
 
-<footer class="site"><div class="wrap"><span>Data: I-C. Yeh (1998), Concrete Compressive Strength, UCI Machine Learning Repository. Charts on screens 2–5 and 7 are computed in your browser from the data.</span><a href="https://github.com/sahiljangra12/asda-final-project">Source on GitHub</a></div></footer>
-<script src="assets/js/core.js?v=22"></script>
-<script src="assets/js/concrete-story.js?v=21"></script>
-<script src="assets/js/talk.js?v=22"></script>
+<nav class="slidenav" aria-label="Slides"><button type="button" id="prevS" aria-label="Previous">‹</button><span id="slideLab">1 / 11</span><button type="button" id="nextS" aria-label="Next">›</button></nav>
+
+<footer class="site"><div class="wrap"><span>Data: I-C. Yeh (1998), Concrete Compressive Strength, UCI Machine Learning Repository. Fitted parameters come from our Python analysis on the training mixtures; screens 2, 4, 7 and 9 also compute live in your browser.</span><a href="https://github.com/sahiljangra12/asda-final-project">Source on GitHub</a></div></footer>
+<script src="assets/js/core.js?v=30"></script>
+<script src="assets/js/concrete-story.js?v=30"></script>
+<script src="assets/js/talk.js?v=30"></script>
 <script defer src="https://sahiljangra12.github.io/ask/ask.js" data-site="ASDA Final Project" data-claude="on"></script>
 </body>
 </html>

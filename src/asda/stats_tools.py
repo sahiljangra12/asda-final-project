@@ -1,24 +1,28 @@
 """Statistical tools for the ASDA final project, written from the lecture notes.
 
-Each function implements one method from EN.553.413/613 and uses the same
-notation as the lectures. Library routines (scipy, scikit-learn) are used only
-in the unit tests, to check that these hand-written versions agree with them.
+Each function implements one method from EN.553.413/613 (Fall 2026 syllabus)
+and uses the lecture notation. Library routines (scipy, scikit-learn) are used
+only in the unit tests, to check that these hand-written versions agree.
 
-Lecture map
------------
-welch_t              Lecture 8   Welch's t-statistic for two independent samples
-bonferroni           Lecture 8   p-hacking / multiple testing correction
-bootstrap_two_sample Lecture 9   nonparametric bootstrap
-percentile_ci        Lecture 9   bootstrap percentile interval
-beta_posterior       Lecture 11  Beta-Binomial conjugate update
-prob_greater         Lectures 5, 11  Monte Carlo estimate of P(theta_A > theta_B | data)
-ols                  Lecture 12  least squares in matrix form, beta_hat = (X^T X)^{-1} X^T y
-hat_diag             Lecture 13  leverage h_ii = H_ii, H = X (X^T X)^{-1} X^T
-condition_number     Lecture 13  kappa(X^T X) = lambda_max / lambda_min
-gaussian_ic          Lecture 15  AIC / BIC for Gaussian regression
-kfold_indices        Lecture 14  K-fold cross-validation folds (optionally grouped)
-ridge                Lectures 14, 16  ridge regression, closed form
-lasso                Lecture 16  lasso by coordinate descent (soft thresholding)
+Lecture map (syllabus numbering)
+--------------------------------
+welch_t              L6        two-sample test statistic and p-value (unequal variances)
+bootstrap_two_sample L6        nonparametric bootstrap
+percentile_ci        L6        bootstrap percentile confidence interval
+beta_posterior       L9-L10    Beta prior + Binomial likelihood -> Beta posterior (conjugacy)
+prob_greater         L5, L10   Monte Carlo estimate of P(theta_A > theta_B | data)
+logistic_fit         L18       logistic regression by maximum likelihood (Newton-Raphson, L8)
+add_intercept, ols   L11-L12   least squares in matrix form, beta_hat = (X^T X)^{-1} X^T y
+hat_diag             L13       leverage h_ii = H_ii, H = X (X^T X)^{-1} X^T
+cooks_distance       L13       influence of one observation (outliers)
+condition_number     L13       collinearity: kappa(X^T X) = lambda_max / lambda_min
+kfold_indices        L14       K-fold cross-validation folds (optionally grouped)
+gaussian_ic          L15       AIC / BIC for Gaussian models
+standardize, ridge   L16       ridge regression, closed form
+lasso                L16       lasso by coordinate descent (soft thresholding)
+nls_fit              L20       nonlinear least squares (Gauss-Newton / Levenberg-Marquardt)
+bspline_basis        L21       cubic B-spline basis expansion
+gam_fit              L21       additive model of penalized splines (smoothing)
 """
 from __future__ import annotations
 
@@ -26,7 +30,7 @@ import numpy as np
 from scipy import stats
 
 # ---------------------------------------------------------------------------
-# Lecture 8: hypothesis testing
+# L6: hypothesis testing
 # ---------------------------------------------------------------------------
 
 def welch_t(x_t, x_c):
@@ -35,7 +39,7 @@ def welch_t(x_t, x_c):
     T_W = (Xbar_T - Xbar_C) / sqrt(S_T^2/n_T + S_C^2/n_C)
 
     Degrees of freedom use the Welch-Satterthwaite approximation, the value
-    "statistical software" reports in Lecture 8.
+    statistical software reports.
 
     Returns a dict with the difference, its estimated SE, T_W, df and the
     two-sided p-value.
@@ -43,7 +47,7 @@ def welch_t(x_t, x_c):
     x_t = np.asarray(x_t, dtype=float)
     x_c = np.asarray(x_c, dtype=float)
     n_t, n_c = len(x_t), len(x_c)
-    s2_t, s2_c = x_t.var(ddof=1), x_c.var(ddof=1)      # unbiased S^2 (Lecture 5)
+    s2_t, s2_c = x_t.var(ddof=1), x_c.var(ddof=1)      # unbiased sample variance (L4)
     diff = x_t.mean() - x_c.mean()
     se = np.sqrt(s2_t / n_t + s2_c / n_c)
     t_w = diff / se
@@ -55,20 +59,8 @@ def welch_t(x_t, x_c):
                      diff + stats.t.ppf(0.975, df) * se)}
 
 
-def bonferroni(pvals, alpha=0.05):
-    """Bonferroni correction: reject H0_j when p_j <= alpha / m.
-
-    Guards against the p-hacking problem in Lecture 8: running m tests at
-    level alpha gives a much larger chance of at least one false rejection.
-    Returns the adjusted p-values min(1, m p_j) and the reject decisions.
-    """
-    p = np.asarray(pvals, dtype=float)
-    m = len(p)
-    p_adj = np.minimum(1.0, m * p)
-    return p_adj, p_adj <= alpha
-
 # ---------------------------------------------------------------------------
-# Lecture 9: nonparametric bootstrap
+# L6: nonparametric bootstrap
 # ---------------------------------------------------------------------------
 
 def bootstrap_two_sample(stat_fn, x_t, x_c, B=5000, rng=None, chunk=250):
@@ -103,7 +95,7 @@ def percentile_ci(reps, level=0.95):
     return float(lo), float(hi)
 
 # ---------------------------------------------------------------------------
-# Lecture 11: Bayesian updating, Beta-Binomial conjugacy
+# L9-L10: Bayesian updating, Beta-Binomial conjugacy
 # ---------------------------------------------------------------------------
 
 def beta_posterior(h, n, alpha0=1.0, beta0=1.0):
@@ -138,7 +130,7 @@ def prob_greater(post_a, post_b, M=200_000, rng=None):
     return float(np.mean(ta > tb)), ta - tb
 
 # ---------------------------------------------------------------------------
-# Lectures 12-13: linear regression and diagnostics
+# L11-L13: linear regression and diagnostics
 # ---------------------------------------------------------------------------
 
 def add_intercept(X):
@@ -153,7 +145,7 @@ def ols(X, y):
 
     beta_hat = (X^T X)^{-1} X^T y, computed by solving the normal equations.
     sigma2_hat = RSS / (n - p - 1)       (unbiased; p+1 = number of columns)
-    Var(beta_hat | X) = sigma^2 (X^T X)^{-1}   (Lecture 12, homoscedastic case)
+    Var(beta_hat | X) = sigma^2 (X^T X)^{-1}   (L12, homoscedastic case)
     """
     X = np.asarray(X, dtype=float)
     y = np.asarray(y, dtype=float)
@@ -188,8 +180,8 @@ def hat_diag(X):
 def cooks_distance(resid, h, sigma2, q):
     """Cook's distance D_i = e_i^2 h_ii / (q sigma2 (1 - h_ii)^2).
 
-    Combines a large residual (outlier) with high leverage, the Lecture 13
-    definition of influence.
+    Combines a large residual (outlier) with high leverage, the L13
+    notion of influence.
     """
     return resid ** 2 * h / (q * sigma2 * (1 - h) ** 2)
 
@@ -200,7 +192,7 @@ def condition_number(X):
     return float(ev.max() / ev.min())
 
 # ---------------------------------------------------------------------------
-# Lecture 15: information criteria for Gaussian regression
+# L15: information criteria
 # ---------------------------------------------------------------------------
 
 def gaussian_ic(rss, n, k):
@@ -215,7 +207,7 @@ def gaussian_ic(rss, n, k):
     return {"m2ll": m2ll, "aic": m2ll + 2 * k, "bic": m2ll + k * np.log(n)}
 
 # ---------------------------------------------------------------------------
-# Lecture 14: K-fold cross-validation
+# L14: K-fold cross-validation
 # ---------------------------------------------------------------------------
 
 def kfold_indices(n, K=10, rng=None, groups=None):
@@ -237,7 +229,7 @@ def kfold_indices(n, K=10, rng=None, groups=None):
 
 
 def standardize(X_train, X_other=None):
-    """Center and scale columns with the TRAINING mean and SD (Lecture 16)."""
+    """Center and scale columns with the TRAINING mean and SD (L16)."""
     mu = X_train.mean(axis=0)
     sd = X_train.std(axis=0, ddof=0)
     sd[sd == 0] = 1.0
@@ -247,7 +239,7 @@ def standardize(X_train, X_other=None):
     return Z, (X_other - mu) / sd, mu, sd
 
 # ---------------------------------------------------------------------------
-# Lectures 14 and 16: ridge and lasso
+# L16: ridge and lasso
 # ---------------------------------------------------------------------------
 
 def ridge(Z, y, lam):
@@ -256,7 +248,7 @@ def ridge(Z, y, lam):
     (beta0_hat, beta_hat) = argmin ||y - beta0 1 - Z beta||_2^2 + lam ||beta||_2^2.
     With centred y and centred Z this is beta_hat = (Z^T Z + lam I)^{-1} Z^T y
     and beta0_hat = ybar - zbar^T beta_hat.
-    Bayesian view (Lecture 16): MAP under beta_j ~ N(0, tau^2), lam = sigma^2 / tau^2.
+    Bayesian view (L16): MAP under beta_j ~ N(0, tau^2), lam = sigma^2 / tau^2.
     """
     Z = np.asarray(Z, float)
     y = np.asarray(y, float)
@@ -276,7 +268,7 @@ def lasso(Z, y, lam, beta_init=None, tol=1e-10, max_iter=20_000):
     """Lasso by cyclic coordinate descent, unpenalised intercept.
 
     (beta0_hat, beta_hat) = argmin ||y - beta0 1 - Z beta||_2^2 + lam ||beta||_1.
-    Bayesian view (Lecture 16): MAP under Laplace(0, b) priors, lam = 2 sigma^2 / b.
+    Bayesian view (L16): MAP under Laplace(0, b) priors, lam = 2 sigma^2 / b.
 
     Coordinate update: with partial residual r_j = y_c - sum_{k != j} z_k beta_k,
         beta_j <- S(z_j^T r_j, lam / 2) / (z_j^T z_j).
@@ -311,3 +303,172 @@ def lasso(Z, y, lam, beta_init=None, tol=1e-10, max_iter=20_000):
         if max_step < tol:
             break
     return ybar - zbar @ beta, beta
+
+
+# ---------------------------------------------------------------------------
+# L18: logistic regression (maximum likelihood, L8)
+# ---------------------------------------------------------------------------
+
+def logistic_fit(X, y, max_iter=100, tol=1e-10):
+    """Logistic regression P(Y=1 | x) = 1 / (1 + exp(-x^T beta)), X includes the 1s column.
+
+    Log-likelihood l(beta) = sum_i [y_i x_i^T beta - log(1 + exp(x_i^T beta))].
+    Newton-Raphson (L8): beta <- beta + (X^T W X)^{-1} X^T (y - p),
+    W = diag(p_i (1 - p_i)). At the MLE, the inverse Fisher information
+    (X^T W X)^{-1} estimates Var(beta_hat), giving standard errors.
+    """
+    X = np.asarray(X, float)
+    y = np.asarray(y, float)
+    beta = np.zeros(X.shape[1])
+    for it in range(max_iter):
+        eta = X @ beta
+        p = 1 / (1 + np.exp(-eta))
+        w = p * (1 - p)
+        H = X.T @ (X * w[:, None])
+        step = np.linalg.solve(H, X.T @ (y - p))
+        beta = beta + step
+        if np.max(np.abs(step)) < tol:
+            break
+    eta = X @ beta
+    p = 1 / (1 + np.exp(-eta))
+    H = X.T @ (X * (p * (1 - p))[:, None])
+    cov = np.linalg.inv(H)
+    loglik = float(np.sum(y * eta - np.logaddexp(0, eta)))
+    return {"beta": beta, "se": np.sqrt(np.diag(cov)), "cov": cov, "p": p,
+            "loglik": loglik, "iterations": it + 1}
+
+
+def logistic_predict(X, beta):
+    """Predicted probability 1 / (1 + exp(-X beta))."""
+    return 1 / (1 + np.exp(-(np.asarray(X, float) @ beta)))
+
+# ---------------------------------------------------------------------------
+# L20: parametric nonlinear regression, Y = f(X; theta) + eps
+# ---------------------------------------------------------------------------
+
+def nls_fit(f, jac, theta0, X, y, max_iter=200, tol=1e-10):
+    """Nonlinear least squares: minimise RSS(theta) = sum_i (y_i - f(x_i; theta))^2.
+
+    Under Gaussian noise this is the MLE (L20). Levenberg-Marquardt steps:
+        (J^T J + mu diag(J^T J)) delta = J^T r,   r = y - f(X; theta),  J = df/dtheta,
+    with mu decreased after a successful step and increased otherwise
+    (mu -> 0 is Gauss-Newton). Standard errors from sigma2 (J^T J)^{-1} at the optimum,
+    sigma2 = RSS / (n - k).
+    """
+    theta = np.array(theta0, float)
+    y = np.asarray(y, float)
+    r = y - f(X, theta)
+    rss = float(r @ r)
+    mu = 1e-3
+    for it in range(max_iter):
+        J = jac(X, theta)
+        A = J.T @ J
+        g = J.T @ r
+        while True:
+            delta = np.linalg.solve(A + mu * np.diag(np.diag(A)), g)
+            cand = theta + delta
+            r_new = y - f(X, cand)
+            rss_new = float(r_new @ r_new)
+            if rss_new < rss:
+                break
+            mu *= 10
+            if mu > 1e12:
+                break
+        if rss_new >= rss:
+            break
+        done = np.max(np.abs(delta)) < tol or (rss - rss_new) < tol * max(rss, 1e-12)
+        theta, r, rss, mu = cand, r_new, rss_new, max(mu / 10, 1e-12)
+        if done:
+            break
+    n, k = len(y), len(theta)
+    J = jac(X, theta)
+    sigma2 = rss / (n - k)
+    cov = sigma2 * np.linalg.inv(J.T @ J)
+    return {"theta": theta, "se": np.sqrt(np.diag(cov)), "cov": cov, "rss": rss,
+            "sigma2": sigma2, "fitted": y - r, "resid": r, "n": n, "k": k, "iterations": it + 1}
+
+# ---------------------------------------------------------------------------
+# L21: flexible regression, splines and additive models
+# ---------------------------------------------------------------------------
+
+def bspline_basis(x, lo, hi, n_inner=8, degree=3):
+    """Cubic B-spline basis on [lo, hi] with n_inner equally spaced interior knots.
+
+    Knots are equally spaced and extended `degree` steps beyond each end (the
+    P-spline construction), so a second-difference penalty shrinks the curve
+    towards a straight line. Cox-de Boor recursion. Returns an
+    (n, n_inner + degree + 1) matrix whose rows sum to 1. x is clipped to [lo, hi].
+    """
+    x = np.clip(np.asarray(x, float), lo, hi)
+    h = (hi - lo) / (n_inner + 1)
+    t = lo + h * np.arange(-degree, n_inner + 2 + degree)
+    x = np.minimum(x, hi - 1e-12 * max(1.0, abs(hi)))
+    m = len(t) - 1
+    B = ((t[:-1][None, :] <= x[:, None]) & (x[:, None] < t[1:][None, :])).astype(float)
+    for d in range(1, degree + 1):
+        left = (x[:, None] - t[:m - d][None, :]) / (t[d:m][None, :] - t[:m - d][None, :])
+        right = (t[d + 1:m + 1][None, :] - x[:, None]) / (t[d + 1:m + 1][None, :] - t[1:m - d + 1][None, :])
+        B = left * B[:, :m - d] + right * B[:, 1:m - d + 1]
+    return B
+
+
+def diff_penalty(k, order=2):
+    """D^T D for the order-d difference matrix (P-spline roughness penalty)."""
+    D = np.diff(np.eye(k), n=order, axis=0)
+    return D.T @ D
+
+
+def gam_fit(blocks, y, lams, linear=None):
+    """Additive model y = beta0 + sum_j s_j(x_j) + Z gamma + eps, fitted by penalized least squares.
+
+    blocks : list of basis matrices B_j (e.g. from bspline_basis), each column-centred
+             here so that every s_j has mean zero (identifiability).
+    lams   : smoothing parameters lambda_j (bigger = smoother; lambda -> inf gives a straight line).
+    linear : optional matrix Z of unpenalized linear terms.
+    Minimises ||y - X beta||^2 + sum_j lambda_j beta_j^T (D^T D) beta_j, so
+        beta_hat = (X^T X + P)^{-1} X^T y,   effective df = trace(H),  H = X (X^T X + P)^{-1} X^T.
+    """
+    y = np.asarray(y, float)
+    cols, pens, means, sizes = [np.ones((len(y), 1))], [np.zeros((1, 1))], [], []
+    for B, lam in zip(blocks, lams):
+        mu = B.mean(axis=0)
+        means.append(mu)
+        sizes.append(B.shape[1])
+        cols.append(B - mu)
+        pens.append(lam * diff_penalty(B.shape[1]))
+    if linear is not None:
+        Z = np.asarray(linear, float)
+        if Z.ndim == 1:
+            Z = Z[:, None]
+        cols.append(Z)
+        pens.append(np.zeros((Z.shape[1], Z.shape[1])))
+    X = np.column_stack(cols)
+    P = np.zeros((X.shape[1], X.shape[1]))
+    o = 0
+    for Pj in pens:
+        k = Pj.shape[0]
+        P[o:o + k, o:o + k] = Pj
+        o += k
+    A = X.T @ X + P + 1e-10 * np.eye(X.shape[1])
+    beta = np.linalg.solve(A, X.T @ y)
+    fitted = X @ beta
+    edf = float(np.trace(np.linalg.solve(A, X.T @ X)))
+    rss = float(((y - fitted) ** 2).sum())
+    return {"beta": beta, "fitted": fitted, "rss": rss, "edf": edf,
+            "means": means, "sizes": sizes, "n_linear": 0 if linear is None else Z.shape[1]}
+
+
+def gam_predict(fit, blocks, linear=None):
+    """Predict from gam_fit using bases evaluated at new x (same knots)."""
+    cols = [np.ones((blocks[0].shape[0], 1))] + [B - mu for B, mu in zip(blocks, fit["means"])]
+    if linear is not None:
+        Z = np.asarray(linear, float)
+        cols.append(Z[:, None] if Z.ndim == 1 else Z)
+    return np.column_stack(cols) @ fit["beta"]
+
+
+def gam_term(fit, j, B):
+    """The fitted smooth s_j evaluated on basis rows B (centred like in the fit)."""
+    o = 1 + sum(fit["sizes"][:j])
+    k = fit["sizes"][j]
+    return (B - fit["means"][j]) @ fit["beta"][o:o + k]

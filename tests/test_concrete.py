@@ -34,25 +34,36 @@ def test_train_test_split_keeps_mixtures_apart(data):
 
 
 def test_design_shapes(data):
-    X, names = ca.design(data, "abrams_wb", degree=3)
-    assert X.shape == (len(data), 4) and len(names) == 4
-    Xq, nq = ca.design(data, "quadratic")
+    Xq, nq = ca.quad_X(data)
     assert Xq.shape[1] == 8 + 8 * 9 // 2 == 44 == len(nq)    # linear + squares + pairwise
-    # age polynomial is centred at 28 days
-    assert np.allclose(ca.age_poly(data[data.age == 28], 2), 0)
+    assert np.allclose(ca.linear_X(data[data.age == 28])[:, 1:], 0)   # age centred at 28 days
+    blocks = ca.gam_blocks(data)
+    assert len(blocks) == len(ca.GAM_TERMS) and all(np.allclose(B.sum(1), 1) for B in blocks)
 
 
-def test_cv_ols_uses_held_out_folds(data):
-    # A model evaluated on held-out folds cannot beat its own in-sample fit
+def test_nonlinear_law_jacobian_matches_finite_differences(data):
+    X = ca.law_X(data.iloc[:50])
+    th = np.array([5.0, 2.5, 0.1, -0.5, 0.01, 1.5, 1.0, 0.3])
+    J = ca.law_full_jac(X, th)
+    eps = 1e-6
+    for j in range(len(th)):
+        e = np.zeros_like(th); e[j] = eps
+        num = (ca.law_full(X, th + e) - ca.law_full(X, th - e)) / (2 * eps)
+        assert np.allclose(J[:, j], num, atol=1e-6)
+
+
+def test_nonlinear_law_physics(data):
+    # More water per unit binder -> weaker (k > 0); strength rises with age and saturates (c > 0)
+    fit = ca.fit_law(data, "simple")
+    logA, k, g0 = fit["theta"]
+    assert k > 0 and np.exp(g0) > 0
+    pred = ca.law_simple(np.array([[0.5, 0, 0, 0, t] for t in (3, 28, 365, 10_000)]), fit["theta"])
+    assert np.all(np.diff(pred) > 0) and pred[-1] < logA - k * 0.5 + 1e-9
+
+
+def test_cv_error_exceeds_in_sample_error(data):
+    # A model judged on held-out folds cannot beat its own in-sample fit
     folds = st.kfold_indices(len(data), K=5, rng=0, groups=data.mix.to_numpy())
-    cv_mse, _ = ca.cv_ols(data, "abrams_wb", 2, folds)
-    X, _ = ca.design(data, "abrams_wb", 2)
-    fit = st.ols(st.add_intercept(X), data.y.to_numpy())
-    assert cv_mse > fit["rss"] / len(data)
-
-
-def test_abrams_sign(data):
-    # Physical sanity: more water per unit binder -> weaker concrete; older -> stronger
-    X, _ = ca.design(data, "abrams_wb", 1)
-    beta = st.ols(st.add_intercept(X), data.y.to_numpy())["beta"]
-    assert beta[1] < 0 and beta[2] > 0
+    cv_mse, _ = ca.cv_errors(data, folds, lambda tr: ca.fit_law(tr, "full"),
+                             lambda m, te: ca.predict_law(m, te, "full"))
+    assert cv_mse > ca.fit_law(data, "full")["rss"] / len(data)

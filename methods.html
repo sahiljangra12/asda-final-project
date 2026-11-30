@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Methods and Q&amp;A · ASDA Final Project</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b0c0e'/%3E%3Ccircle cx='10' cy='16' r='3' fill='%238c8c8c'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23257de0'/%3E%3Ccircle cx='22' cy='16' r='3' fill='%23f47230'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/site.css?v=30">
+<style>
+  .mcard { border: 1px solid var(--line); background: #fff; padding: 22px 24px; margin-top: 18px }
+  .mcard h3 { margin: 0 0 4px } .mcard .lec { font: 600 12px/1 var(--head); letter-spacing: .14em; text-transform: uppercase; color: var(--blue, #257de0) }
+  .mcard .cols { display: grid; grid-template-columns: 1.1fr 1fr; gap: 22px; margin-top: 10px } @media (max-width: 860px) { .mcard .cols { grid-template-columns: 1fr } }
+  .mcard .f { font-family: "Times New Roman", serif; font-size: 17.5px; overflow-x: auto; white-space: nowrap; padding: 3px 0 }
+  .mcard ol { margin: 6px 0 0 1.2em; padding: 0 } .mcard ol li { margin: 4px 0 }
+  .mcard .meta { font-size: 13.5px; color: var(--ink2); margin-top: 10px } .mcard code { font-size: 13px }
+  #top table th, #top table td { text-align: left }
+  .who { display: inline-block; background: var(--ink); color: #fff; font: 600 11px/1 var(--head); letter-spacing: .12em; padding: 5px 8px; margin-left: 8px; vertical-align: 3px }
+</style>
+</head>
+<body>
+<nav class="nav" aria-label="Main">
+  <a class="brand" href="index.html">ASDA <span>Final Project</span></a>
+  <div class="links"><a href="index.html">Home</a><a href="email.html">Email</a><a href="concrete.html">Concrete</a><a href="lab.html">Code Lab</a><a href="methods.html" aria-current="page">Methods</a></div>
+</nav>
+
+<section class="chapter" id="top">
+  <div class="wrap">
+    <p class="label">Methods and Q&amp;A · every concept, its lecture, its board derivation, its code and its test</p>
+    <h2>The course concepts we used</h2>
+    <p style="max-width:76ch">Lecture numbers follow the Fall 2026 syllabus. Each card says what the method does in plain words, the formula in lecture notation, a short derivation to write on the board, the function in <code>src/asda/stats_tools.py</code> and the unit test that checks it (run them all in the <a href="lab.html">Code Lab</a> or with <code>python -m pytest</code>). The two datasets use different main methods, as the project requires.</p>
+    <div class="scroll" style="margin-top:18px"><table>
+      <tr><th>Dataset</th><th>Concept 1</th><th>Concept 2</th><th>Concept 3</th></tr>
+      <tr><td><b>Email</b> (presentation)</td><td><a href="#ab">A/B test, Type I error, bootstrap</a> · L5–L7</td><td><a href="#bayes">Beta–Binomial updating</a> · L9–L10</td><td><a href="#logit">Logistic regression</a> · L18 (MLE L8)</td></tr>
+      <tr><td><b>Concrete</b> (report)</td><td><a href="#nls">Nonlinear least squares</a> · L20 (diagnostics L13)</td><td><a href="#gam">Splines and additive models</a> · L21</td><td><a href="#val">CV, AIC/BIC, ridge and lasso</a> · L14–L16</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section class="chapter alt" id="email-methods">
+  <div class="wrap">
+    <p class="label">Mission 01 · Hillstrom email experiment</p>
+    <h2>Email: three concepts</h2>
+
+    <div class="mcard" id="ab"><span class="lec">L5 · L6 · L7</span><h3>A/B test, Type I error and the bootstrap <span class="who">ZIMO · SREEKAR</span></h3>
+      <p>Random assignment makes the three groups alike, so a difference in average revenue is caused by the email (L7). We measure how many standard errors apart the averages are, and use the bootstrap to check the uncertainty without assuming normality.</p>
+      <div class="cols"><div>
+        <div class="f">T = (X̄<sub>T</sub> − X̄<sub>C</sub>) / √(S<sub>T</sub>²/n<sub>T</sub> + S<sub>C</sub>²/n<sub>C</sub>),&nbsp; p = 2(1 − Φ(|T|))</div>
+        <div class="f">P(at least one false alarm in k tests) = 1 − (1 − α)<sup>k</sup></div>
+        <div class="f">μ<sub>T</sub>/μ<sub>C</sub> = (p<sub>T</sub>/p<sub>C</sub>) · (m<sub>T</sub>/m<sub>C</sub>)</div>
+      </div><div><b>Board derivation</b><ol>
+        <li>Independent groups: Var(X̄<sub>T</sub> − X̄<sub>C</sub>) = σ<sub>T</sub>²/n<sub>T</sub> + σ<sub>C</sub>²/n<sub>C</sub> (L4).</li>
+        <li>CLT (L5): X̄<sub>T</sub> − X̄<sub>C</sub> ≈ Normal, so T ≈ N(0, 1) under H<sub>0</sub>: μ<sub>T</sub> = μ<sub>C</sub>.</li>
+        <li>Bootstrap (L6): resample each group with replacement B times, recompute the statistic, take the 2.5% and 97.5% quantiles.</li>
+        <li>Revenue per customer = P(buy) × E[spend | buy] (L2), so the revenue ratio factors into buyers × basket.</li></ol></div></div>
+      <p class="meta">Code: <code>welch_t</code>, <code>bootstrap_two_sample</code>, <code>percentile_ci</code>; analysis <code>type1_demo</code>, <code>decomposition_stats</code>. Tests: <code>test_welch_matches_scipy</code>, <code>test_bootstrap_se_matches_analytic_for_mean_difference</code>, <code>test_type1_error_rate_is_near_alpha</code>, <code>test_revenue_identity_holds_exactly</code>. On the site: <a href="email.html#s3">screens 3–5</a>.</p></div>
+
+    <div class="mcard" id="bayes"><span class="lec">L9 · L10 · (L5 Monte Carlo)</span><h3>Bayesian updating with a conjugate Beta prior <span class="who">FEIPENG LIU</span></h3>
+      <p>Each customer buys (1) or not (0) with probability θ. Start from a prior belief about θ, update it with the data, and read off how sure we are that one email converts better than the other.</p>
+      <div class="cols"><div>
+        <div class="f">θ ~ Beta(α₀, β₀),&nbsp; h | θ ~ Binomial(n, θ)</div>
+        <div class="f">θ | data ~ Beta(α₀ + h, β₀ + n − h)</div>
+        <div class="f">P(θ<sub>M</sub> > θ<sub>W</sub> | data) ≈ (1/M) Σ 1{θ<sub>M</sub><sup>(m)</sup> > θ<sub>W</sub><sup>(m)</sup>}</div>
+      </div><div><b>Board derivation</b><ol>
+        <li>Posterior ∝ likelihood × prior = θ<sup>h</sup>(1 − θ)<sup>n−h</sup> · θ<sup>α₀−1</sup>(1 − θ)<sup>β₀−1</sup>.</li>
+        <li>= θ<sup>α₀+h−1</sup>(1 − θ)<sup>β₀+n−h−1</sup>: the kernel of a Beta, so the prior is conjugate.</li>
+        <li>Sequential updating (L10): one customer at a time gives the same posterior as all at once.</li>
+        <li>Monte Carlo (L5): draw from both posteriors and count how often θ<sub>M</sub> > θ<sub>W</sub>.</li></ol></div></div>
+      <p class="meta">Code: <code>beta_posterior</code>, <code>beta_summary</code>, <code>prob_greater</code>. Tests: <code>test_beta_posterior_update_and_sequential_equivalence</code>, <code>test_beta_summary_matches_scipy</code>, <code>test_prob_greater_symmetric_and_extreme</code>. On the site: <a href="email.html#s6">screen 6</a>.</p></div>
+
+    <div class="mcard" id="logit"><span class="lec">L18 · (L8 MLE · L15 AIC)</span><h3>Logistic regression: for whom does each email work? <span class="who">SHOUNAK</span></h3>
+      <p>Models the chance a customer buys from their profile (email received, past purchases, recency, past spend, new or returning, channel), with email × past-purchase interactions so the email effect can differ by group.</p>
+      <div class="cols"><div>
+        <div class="f">P(Y<sub>i</sub> = 1 | x<sub>i</sub>) = 1 / (1 + e<sup>−x<sub>i</sub>ᵀβ</sup>),&nbsp; log-odds = x<sub>i</sub>ᵀβ</div>
+        <div class="f">ℓ(β) = Σ [ y<sub>i</sub> x<sub>i</sub>ᵀβ − log(1 + e<sup>x<sub>i</sub>ᵀβ</sup>) ]</div>
+        <div class="f">β ← β + (XᵀWX)<sup>−1</sup> Xᵀ(y − p),&nbsp; W = diag(p<sub>i</sub>(1 − p<sub>i</sub>))</div>
+      </div><div><b>Board derivation</b><ol>
+        <li>Bernoulli likelihood: L(β) = Π p<sub>i</sub><sup>y<sub>i</sub></sup>(1 − p<sub>i</sub>)<sup>1−y<sub>i</sub></sup>; take logs and substitute p<sub>i</sub>.</li>
+        <li>Score: ∂ℓ/∂β = Xᵀ(y − p) = 0 at the MLE (no closed form).</li>
+        <li>Hessian: −XᵀWX, so Newton–Raphson gives the update above; SE from (XᵀWX)<sup>−1</sup>.</li>
+        <li>e<sup>β<sub>j</sub></sup> is an odds ratio; compare models with AIC = −2ℓ̂ + 2k.</li></ol></div></div>
+      <p class="meta">Code: <code>logistic_fit</code>, <code>logistic_predict</code>; analysis <code>logistic_design</code>, <code>logistic_analysis</code>. Tests: <code>test_logistic_matches_sklearn_unpenalized</code>, <code>test_logistic_score_is_zero_at_mle_and_se_matches_simulation</code>, <code>test_logistic_intercept_only_is_log_odds</code>, <code>test_logistic_design_and_fit</code>. On the site: <a href="email.html#s7">screen 7</a>.</p></div>
+  </div>
+</section>
+
+<section class="chapter" id="concrete-methods">
+  <div class="wrap">
+    <p class="label">Mission 02 · Concrete compressive strength (written report)</p>
+    <h2>Concrete: three concepts</h2>
+
+    <div class="mcard" id="nls"><span class="lec">L20 · (L13 diagnostics · L8 Gaussian MLE)</span><h3>Parametric nonlinear regression: Abrams' law with strength gain</h3>
+      <p>An equation from engineering, with eight interpretable numbers, fitted directly to the data: strength falls exponentially with water/binder and rises with age along a curve that levels off; slag and fly ash change the end strength and the hardening speed.</p>
+      <div class="cols"><div>
+        <div class="f">log f = log A − k·(w/b) + δ<sub>s</sub>s + δ<sub>a</sub>a + β<sub>sp</sub>sp + log(t/(c + t))</div>
+        <div class="f">c = exp(γ₀ + γ<sub>s</sub>s + γ<sub>a</sub>a),&nbsp; θ̂ = argmin Σ (y<sub>i</sub> − f(x<sub>i</sub>; θ))²</div>
+        <div class="f">δ = (JᵀJ + μ diag JᵀJ)<sup>−1</sup> Jᵀr,&nbsp; Var(θ̂) ≈ σ̂²(JᵀJ)<sup>−1</sup></div>
+      </div><div><b>Board derivation</b><ol>
+        <li>Gaussian errors: −log L = (n/2) log σ² + RSS(θ)/(2σ²) + const, so the MLE minimizes RSS.</li>
+        <li>Linearize: f(x; θ + δ) ≈ f(x; θ) + Jδ, J = ∂f/∂θ.</li>
+        <li>Least squares on the linearized model gives the Gauss–Newton step δ = (JᵀJ)<sup>−1</sup>Jᵀr; μ > 0 (Levenberg–Marquardt) keeps steps safe.</li>
+        <li>Diagnostics (L13): residuals vs fitted, Q–Q plot, leverage from H = J(JᵀJ)<sup>−1</sup>Jᵀ, Cook's distance.</li></ol></div></div>
+      <p class="meta">Code: <code>nls_fit</code>; model <code>law_full</code>, <code>law_full_jac</code>; <code>hat_diag</code>, <code>cooks_distance</code>. Tests: <code>test_nls_recovers_parameters_and_matches_scipy</code>, <code>test_nls_on_linear_model_equals_ols</code>, <code>test_nonlinear_law_jacobian_matches_finite_differences</code>, <code>test_nonlinear_law_physics</code>. On the site: <a href="concrete.html#s3">screens 3–5</a>.</p></div>
+
+    <div class="mcard" id="gam"><span class="lec">L21 · (L14 to choose λ)</span><h3>Splines and a generalized additive model</h3>
+      <p>No formula: each input gets its own smooth curve built from B-spline pieces, and a roughness penalty controls how much it may wiggle. If the free curves look like the law, the law is supported; where they differ, the law is too simple.</p>
+      <div class="cols"><div>
+        <div class="f">log f = α + s₁(w/b) + s₂(log t) + s₃(s) + s₄(a) + s₅(sp) + ε,&nbsp; s<sub>j</sub>(x) = Σ<sub>k</sub> β<sub>jk</sub>B<sub>k</sub>(x)</div>
+        <div class="f">β̂ = argmin ‖y − Xβ‖² + λ Σ<sub>j</sub> ‖Dβ<sub>j</sub>‖² = (XᵀX + λP)<sup>−1</sup>Xᵀy</div>
+        <div class="f">effective df = trace( X(XᵀX + λP)<sup>−1</sup>Xᵀ )</div>
+      </div><div><b>Board derivation</b><ol>
+        <li>Basis expansion: replace x by B<sub>1</sub>(x), …, B<sub>K</sub>(x); the model is linear in β.</li>
+        <li>D takes second differences of neighbouring coefficients; ‖Dβ‖² measures wiggliness.</li>
+        <li>Set the gradient of the penalized RSS to zero: (XᵀX + λP)β = Xᵀy.</li>
+        <li>λ → ∞ forces each curve to a straight line; λ → 0 is plain least squares on the basis. λ chosen by grouped CV.</li></ol></div></div>
+      <p class="meta">Code: <code>bspline_basis</code>, <code>diff_penalty</code>, <code>gam_fit</code>, <code>gam_term</code>. Tests: <code>test_bspline_partition_of_unity_and_nonnegative</code>, <code>test_gam_large_lambda_gives_straight_line</code>, <code>test_gam_small_lambda_fits_curve_and_edf_grows</code>. On the site: <a href="concrete.html#s6">screen 6</a>.</p></div>
+
+    <div class="mcard" id="val"><span class="lec">L14 · L15 · L16 · (L11–L12 baseline)</span><h3>Generalization: grouped cross-validation, AIC/BIC, ridge and lasso</h3>
+      <p>Every model is graded on 85 recipes locked away before fitting; tuning uses 10-fold CV with whole recipes per fold. Ridge and lasso tame a 44-term model; the lasso, free to choose among eleven inputs, picks water/binder first.</p>
+      <div class="cols"><div>
+        <div class="f">CV(λ) = (1/n) Σ<sub>k</sub> Σ<sub>i∈fold k</sub> (y<sub>i</sub> − ŷ<sub>i</sub><sup>(−k)</sup>)²</div>
+        <div class="f">AIC = −2ℓ̂ + 2k,&nbsp; BIC = −2ℓ̂ + k log n,&nbsp; −2ℓ̂ = n log(RSS/n) + n log 2π + n</div>
+        <div class="f">ridge: β̂ = (ZᵀZ + λI)<sup>−1</sup>Zᵀy;&nbsp; lasso: β<sub>j</sub> ← S(z<sub>j</sub>ᵀr<sub>j</sub>, λ/2) / z<sub>j</sub>ᵀz<sub>j</sub></div>
+      </div><div><b>Board derivation</b><ol>
+        <li>Training error falls as models grow; test error is U-shaped (bias–variance, L16). Only held-out data show it.</li>
+        <li>Tests of one recipe share a batch, so folds must hold out whole recipes, or CV is too optimistic.</li>
+        <li>Ridge: add λ‖β‖² and set the gradient to zero. Lasso: the |β| corner makes the one-coordinate solution a soft-threshold S(z, t) = sign(z)·max(|z| − t, 0).</li>
+        <li>Bayesian view (L16): ridge = MAP with Gaussian priors, lasso = MAP with Laplace priors.</li></ol></div></div>
+      <p class="meta">Code: <code>kfold_indices</code>, <code>gaussian_ic</code>, <code>standardize</code>, <code>ridge</code>, <code>lasso</code>, <code>ols</code>. Tests: <code>test_grouped_kfold_keeps_groups_together</code>, <code>test_gaussian_ic_matches_loglik</code>, <code>test_ridge_matches_sklearn_and_limits</code>, <code>test_lasso_matches_sklearn</code>, <code>test_cv_error_exceeds_in_sample_error</code>, <code>test_train_test_split_keeps_mixtures_apart</code>. On the site: <a href="concrete.html#s7">screens 7–9</a>.</p></div>
+  </div>
+</section>
+
+<footer class="site"><div class="wrap"><span>Sahil · Zimo · Feipeng Liu · Sreekar · Shounak · Johns Hopkins University</span><a href="https://github.com/sahiljangra12/asda-final-project">Source on GitHub</a></div></footer>
+<script src="assets/js/core.js?v=30"></script>
+<script>initPage();</script>
+<script defer src="https://sahiljangra12.github.io/ask/ask.js" data-site="ASDA Final Project" data-claude="on"></script>
+</body>
+</html>

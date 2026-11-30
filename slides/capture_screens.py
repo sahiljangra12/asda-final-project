@@ -1,5 +1,6 @@
 """Capture each email-page screen's chart as a PNG for the PowerPoint (slides/screens/).
 Serve the repo first:  python -m http.server 8765   then:  python slides/capture_screens.py"""
+import asyncio
 from playwright.async_api import async_playwright
 import pathlib
 OUT=str(pathlib.Path(__file__).parent / "screens")
@@ -22,7 +23,7 @@ async def main():
         await el("#s5 .split > div:nth-child(2)", "s5", None, 6000)
         await el("#s5 .eq", "s5_tiles")
         await el("#s6 .split > div:nth-child(2)", "s6")
-        await el("#verdicts", "s7")
+        await el("#s7 .split > div:nth-child(2)", "s7")
         await el("#s8 .trust", "s8")
         await b.close()
 asyncio.run(main())
