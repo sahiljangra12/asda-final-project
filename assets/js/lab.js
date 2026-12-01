@@ -186,7 +186,7 @@ async function boot() {
     setStatus("Downloading the Python runtime…", 8); await loadScript(PYODIDE + "pyodide.js");
     const p = await loadPyodide({ indexURL: PYODIDE }); setStatus("Loading NumPy, pandas, SciPy, Matplotlib…", 35);
     await p.loadPackage(["numpy", "pandas", "scipy", "matplotlib", "micropip"]); setStatus("Copying our project files and both datasets…", 75);
-    for (const [i, f] of FILES.entries()) { const r = await fetch(f); if (!r.ok) throw new Error("missing " + f); const buf = new Uint8Array(await r.arrayBuffer()), full = "/home/pyodide/project/" + f;
+    for (const [i, f] of FILES.entries()) { const r = await fetch(f, { cache: "no-cache" }); if (!r.ok) throw new Error("missing " + f); const buf = new Uint8Array(await r.arrayBuffer()), full = "/home/pyodide/project/" + f;
       p.FS.mkdirTree(full.slice(0, full.lastIndexOf("/"))); p.FS.writeFile(full, buf); setStatus(`Copying project files (${i + 1}/${FILES.length})…`, 75 + 20 * (i + 1) / FILES.length); }
     await p.runPythonAsync(PRELUDE); py = p; setStatus("Python ready · run any cell", 100); $("#bootBtn").textContent = "Python ready"; $("#runAll").disabled = false;
   } catch (e) { booting = false; $("#bootBtn").disabled = false; setStatus("Could not start Python: " + e.message + ". Check the connection and press Start again.", 0); throw e; }
