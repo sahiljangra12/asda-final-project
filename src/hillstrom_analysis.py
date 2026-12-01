@@ -494,7 +494,8 @@ def foundations(h, rng):
                    "ci_lo": th - 1.96 * np.sqrt(th * (1 - th) / n), "ci_hi": th + 1.96 * np.sqrt(th * (1 - th) / n),
                    "fisher": st.bernoulli_fisher_info(th)}
         post = st.beta_posterior(k, n, 1, 1)
-        pr[arm]["post_sd"] = float(ss.beta(*post).std())
+        a_, b_ = post
+        pr[arm]["post_sd"] = float(np.sqrt(a_ * b_ / ((a_ + b_) ** 2 * (a_ + b_ + 1))))   # Beta variance, closed form
         pr[arm]["binom_pmf_at_obs"] = float(ss.binom.pmf(k, n, th))
         pr[arm]["poisson_pmf_at_obs"] = float(ss.poisson.pmf(k, n * th))
     out["arms"] = pr

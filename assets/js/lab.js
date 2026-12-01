@@ -91,7 +91,8 @@ b = h.loc[h.spend > 0, "spend"].to_numpy()
 for name, (kk, ss) in {"moments": st.gamma_mom(b), "likelihood": st.gamma_mle(b)}.items():
     print(f"Gamma by {name:10s}: k = {kk:.3f}, s = {ss:.2f}, log-lik = {st.gamma_loglik(b, kk, ss):.1f}")
 
-print(f"Cramer-Rao SE {np.sqrt(st.cramer_rao_bernoulli(th, n)):.5f}  vs posterior SD {stats.beta(k+1, n-k+1).std():.5f}")
+a_, b_ = k + 1, n - k + 1
+print(f"Cramer-Rao SE {np.sqrt(st.cramer_rao_bernoulli(th, n)):.5f}  vs posterior SD {np.sqrt(a_*b_/((a_+b_)**2*(a_+b_+1))):.5f}")
 pc = h.loc[h.segment == "No E-Mail", "conversion"].mean()
 print(f"power at n = 21,306: {st.power_two_proportions(pc, th, 21306):.4f};  n for 80%: {st.n_for_power(pc, th)}")
 w = h[h.segment == "Womens E-Mail"]
