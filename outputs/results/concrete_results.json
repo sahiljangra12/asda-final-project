@@ -887,7 +887,7 @@
   "lam_lasso": 0.05,
   "comparison": [
     {
-      "label": "Linear: water/cement + age (L12)",
+      "label": "Linear: water/cement + age",
       "cv_mse": 0.10578486108767343,
       "cv_se": 0.004796640450649772,
       "n_params": 4,
@@ -896,7 +896,7 @@
       "color": "#8c8c8c"
     },
     {
-      "label": "Linear: water/binder + age (L12)",
+      "label": "Linear: water/binder + age",
       "cv_mse": 0.06764369477183302,
       "cv_se": 0.00469548247919363,
       "n_params": 4,
@@ -905,7 +905,7 @@
       "color": "#8c8c8c"
     },
     {
-      "label": "Nonlinear law, 3 parameters (L20)",
+      "label": "Nonlinear law, 3 parameters",
       "cv_mse": 0.0766694094235813,
       "cv_se": 0.004988402359588244,
       "n_params": 3,
@@ -914,7 +914,7 @@
       "color": "#f47230"
     },
     {
-      "label": "Nonlinear law + binder, 8 parameters (L20)",
+      "label": "Nonlinear law + binder, 8 parameters",
       "cv_mse": 0.054115365417289826,
       "cv_se": 0.003132958968168198,
       "n_params": 8,
@@ -923,7 +923,7 @@
       "color": "#f47230"
     },
     {
-      "label": "Additive splines, GAM (L21)",
+      "label": "Additive splines, GAM",
       "cv_mse": 0.04918921305853267,
       "cv_se": 0.003106354410853699,
       "n_params": 21.0,
@@ -932,7 +932,7 @@
       "color": "#257de0"
     },
     {
-      "label": "44-term quadratic + ridge (L16)",
+      "label": "44-term quadratic + ridge",
       "cv_mse": 0.03938538268701719,
       "cv_se": 0.0027201328072378544,
       "n_params": 45,
@@ -941,7 +941,7 @@
       "color": "#b9bec6"
     },
     {
-      "label": "44-term quadratic + lasso (L16)",
+      "label": "44-term quadratic + lasso",
       "cv_mse": 0.04081933822422953,
       "cv_se": 0.0030330988401654157,
       "n_params": 45,

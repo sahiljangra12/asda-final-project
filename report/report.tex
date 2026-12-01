@@ -40,19 +40,19 @@ Concrete is proportioned by recipe: kilograms of cement, supplementary binders (
 The data are the UCI \emph{Concrete Compressive Strength} set \citep{yeh1998,ucidata}, compiled by Yeh from several laboratories. One observation is one compression test of a cylinder: seven ingredient amounts (kg/m$^3$), age at test $t$ (1--365 days) and compressive strength $f$ (\StrMin--\StrMax{} MPa); $\wb$ ranges from \WBmin{} to \WBmax. There are no missing values. The \NObs{} tests come from only \NMix{} distinct recipes: \NMultiAge{} recipes were tested at several ages, and \NDup{} rows are exact repeats (replicate cylinders, kept). Tests of one mixture share a batch and are not independent, so we hold out \NMixTest{} \emph{whole mixtures} (\NTest{} tests) as a final test set, and form every cross-validation fold from whole mixtures. All fitting uses the remaining \NTrain{} tests of \NMixTrain{} mixtures. Strength is modelled on the log scale (Section~\ref{sec:diag}).
 
 \section{Methods}
-\paragraph{Notation} (following \citealp{maddu2026}). For test $i$, $Y_i=\log f_i$; $\wb_i$ is the water--binder ratio, $s_i$ and $a_i$ the slag and fly-ash shares of the binder, $p_i$ the superplasticizer dose (per 10 kg/m$^3$) and $t_i$ the age in days.
+\paragraph{Notation}. For test $i$, $Y_i=\log f_i$; $\wb_i$ is the water--binder ratio, $s_i$ and $a_i$ the slag and fly-ash shares of the binder, $p_i$ the superplasticizer dose (per 10 kg/m$^3$) and $t_i$ the age in days.
 
-\paragraph{Concept 1: parametric nonlinear regression (L20).} The law is $Y_i=g(\mathbf x_i;\bm\theta)+\varepsilon_i$ with $\varepsilon_i\stackrel{\text{iid}}{\sim}\mathcal N(0,\sigma^2)$ and
+\paragraph{Concept 1: parametric nonlinear regression.} The law is $Y_i=g(\mathbf x_i;\bm\theta)+\varepsilon_i$ with $\varepsilon_i\stackrel{\text{iid}}{\sim}\mathcal N(0,\sigma^2)$ and
 \begin{equation}
 g(\mathbf x;\bm\theta)=\log A-k\,\wb+\delta_s s+\delta_a a+\beta_p p+\log\frac{t}{c+t},\qquad c=\exp(\gamma_0+\gamma_s s+\gamma_a a).
 \label{eq:law}
 \end{equation}
-$e^{\delta_s s}$ multiplies the long-run strength and $c$ is the number of days to reach half of it, so slag and fly ash may change \emph{how strong} and \emph{how fast} separately. Under Gaussian errors the MLE (L8) minimizes $\mathrm{RSS}(\bm\theta)=\sum_i\{y_i-g(\mathbf x_i;\bm\theta)\}^2$. Linearizing, $g(\bm\theta+\bm\delta)\approx g(\bm\theta)+J\bm\delta$ with $J=\partial g/\partial\bm\theta^T$, gives the Gauss--Newton step $\bm\delta=(J^TJ)^{-1}J^T\mathbf r$; we use the Levenberg--Marquardt version $(J^TJ+\mu\operatorname{diag}J^TJ)\bm\delta=J^T\mathbf r$ for stability. Standard errors come from $\hat\sigma^2(J^TJ)^{-1}$, $\hat\sigma^2=\mathrm{RSS}/(n-8)$. Diagnostics (L13) use residuals, a normal Q--Q plot, the linearized hat matrix $H=J(J^TJ)^{-1}J^T$ and Cook's distance $D_i=e_i^2h_{ii}/\{8\hat\sigma^2(1-h_{ii})^2\}$. As a baseline we fit Abrams' law by OLS (L11--12), $Y_i=\beta_0+\beta_1\wb_i+\beta_2\ell_i+\beta_3\ell_i^2+\varepsilon_i$ with $\ell_i=\log(t_i/28)$.
+$e^{\delta_s s}$ multiplies the long-run strength and $c$ is the number of days to reach half of it, so slag and fly ash may change \emph{how strong} and \emph{how fast} separately. Under Gaussian errors the MLE minimizes $\mathrm{RSS}(\bm\theta)=\sum_i\{y_i-g(\mathbf x_i;\bm\theta)\}^2$. Linearizing, $g(\bm\theta+\bm\delta)\approx g(\bm\theta)+J\bm\delta$ with $J=\partial g/\partial\bm\theta^T$, gives the Gauss--Newton step $\bm\delta=(J^TJ)^{-1}J^T\mathbf r$; we use the Levenberg--Marquardt version $(J^TJ+\mu\operatorname{diag}J^TJ)\bm\delta=J^T\mathbf r$ for stability. Standard errors come from $\hat\sigma^2(J^TJ)^{-1}$, $\hat\sigma^2=\mathrm{RSS}/(n-8)$. Diagnostics use residuals, a normal Q--Q plot, the linearized hat matrix $H=J(J^TJ)^{-1}J^T$ and Cook's distance $D_i=e_i^2h_{ii}/\{8\hat\sigma^2(1-h_{ii})^2\}$. As a baseline we fit Abrams' law by OLS, $Y_i=\beta_0+\beta_1\wb_i+\beta_2\ell_i+\beta_3\ell_i^2+\varepsilon_i$ with $\ell_i=\log(t_i/28)$.
 
-\paragraph{Concept 2: splines and an additive model (L21).} The generalized additive model $Y_i=\alpha+s_1(\wb_i)+s_2(\log t_i)+s_3(s_i)+s_4(a_i)+s_5(p_i)+\varepsilon_i$ imposes no shape: each $s_j(x)=\sum_{m=1}^{12}\beta_{jm}B_m(x)$ is a cubic B-spline basis expansion with equally spaced knots, centred to mean zero. Wiggliness is penalized by squared second differences of neighbouring coefficients, $\|D\bm\beta_j\|^2$, so
+\paragraph{Concept 2: splines and an additive model.} The generalized additive model $Y_i=\alpha+s_1(\wb_i)+s_2(\log t_i)+s_3(s_i)+s_4(a_i)+s_5(p_i)+\varepsilon_i$ imposes no shape: each $s_j(x)=\sum_{m=1}^{12}\beta_{jm}B_m(x)$ is a cubic B-spline basis expansion with equally spaced knots, centred to mean zero. Wiggliness is penalized by squared second differences of neighbouring coefficients, $\|D\bm\beta_j\|^2$, so
 $\hat{\bm\beta}=\arg\min\|\mathbf y-X\bm\beta\|^2+\lambda\sum_j\|D\bm\beta_j\|^2=(X^TX+\lambda P)^{-1}X^T\mathbf y$, with effective degrees of freedom $\operatorname{tr}\{X(X^TX+\lambda P)^{-1}X^T\}$. As $\lambda\to\infty$ every $s_j$ becomes a straight line; as $\lambda\to0$ it is unpenalized least squares on the basis.
 
-\paragraph{Concept 3: generalization and regularization (L14--16).} Grouped $K$-fold cross-validation ($K=10$) partitions training mixtures into folds $F_k$ and estimates $\mathrm{CV}=\frac1n\sum_k\sum_{i\in F_k}(y_i-\hat y_i^{(-k)})^2$; it chooses $\lambda$ for the spline model, ridge and lasso. AIC $=-2\hat\ell+2k$ compares the nested nonlinear laws (L15). As a black box we expand the seven amounts and $\ell$ into all squares and pairwise products (44 features), standardize with training statistics, and fit ridge, $\arg\min\|\mathbf y-\beta_0\mathbf 1-Z\bm\beta\|^2+\lambda\|\bm\beta\|_2^2$, and lasso, the same with $\lambda\|\bm\beta\|_1$, by coordinate descent with soft-thresholding $S(z,\lambda/2)$ (MAP estimates under Gaussian and Laplace priors). All estimators are our own code, checked by 41 unit tests against \texttt{scipy}/\texttt{scikit-learn}; \texttt{python src/concrete\_analysis.py} regenerates every number here.
+\paragraph{Concept 3: generalization and regularization.} Grouped $K$-fold cross-validation ($K=10$) partitions training mixtures into folds $F_k$ and estimates $\mathrm{CV}=\frac1n\sum_k\sum_{i\in F_k}(y_i-\hat y_i^{(-k)})^2$; it chooses $\lambda$ for the spline model, ridge and lasso. AIC $=-2\hat\ell+2k$ compares the nested nonlinear laws. As a black box we expand the seven amounts and $\ell$ into all squares and pairwise products (44 features), standardize with training statistics, and fit ridge, $\arg\min\|\mathbf y-\beta_0\mathbf 1-Z\bm\beta\|^2+\lambda\|\bm\beta\|_2^2$, and lasso, the same with $\lambda\|\bm\beta\|_1$, by coordinate descent with soft-thresholding $S(z,\lambda/2)$ (MAP estimates under Gaussian and Laplace priors). All estimators are our own code, checked by 41 unit tests against \texttt{scipy}/\texttt{scikit-learn}; \texttt{python src/concrete\_analysis.py} regenerates every number here.
 
 \section{Results}
 \paragraph{Diagnostics and scale.}\label{sec:diag}
@@ -85,29 +85,28 @@ A linear fit on raw MPa (Fig.~\ref{fig:diag}a) leaves residuals that curve with 
 \begin{table}[t]\centering\small
 \caption{Out-of-sample error of log strength. Parameters: estimated coefficients (effective df for the spline model). CV: grouped 10-fold on training mixtures. Test: \NMixTest{} held-out mixtures. MAPE: mean $|\hat f-f|/f$ on the test set.}
 \label{tab:comp}
-\begin{tabular}{llrrrr}
+\begin{tabular}{lrrrr}
 \toprule
-Model & Lecture & Parameters & $\sqrt{\text{CV}}$ & Test RMSE & Test MAPE (\%)\\
+Model & Parameters & $\sqrt{\text{CV}}$ & Test RMSE & Test MAPE (\%)\\
 \midrule
-OLS: $w/c$ + quadratic in $\log t$ & L11--12 & \PWC & \CVWC & \TestWC & \MapeWC\\
-OLS: $\wb$ + quadratic in $\log t$ & L11--12 & \PWB & \CVWB & \TestWB & \MapeWB\\
-Nonlinear law, no binder terms & L20 & \PSimple & \CVSimple & \TestSimple & \MapeSimple\\
-Nonlinear law~\eqref{eq:law} & L20 & \PLaw & \CVLaw & \TestLaw & \MapeLaw\\
-Additive spline model (GAM) & L21 & \PGam & \CVGam & \TestGam & \MapeGam\\
-44-term quadratic, ridge & L16 & \PRidge & \CVRidge & \TestRidge & \MapeRidge\\
-44-term quadratic, lasso & L16 & \PLasso & \CVLasso & \TestLasso & \MapeLasso\\
+OLS: $w/c$ + quadratic in $\log t$ & \PWC & \CVWC & \TestWC & \MapeWC\\
+OLS: $\wb$ + quadratic in $\log t$ & \PWB & \CVWB & \TestWB & \MapeWB\\
+Nonlinear law, no binder terms & \PSimple & \CVSimple & \TestSimple & \MapeSimple\\
+Nonlinear law~\eqref{eq:law} & \PLaw & \CVLaw & \TestLaw & \MapeLaw\\
+Additive spline model (GAM) & \PGam & \CVGam & \TestGam & \MapeGam\\
+44-term quadratic, ridge & \PRidge & \CVRidge & \TestRidge & \MapeRidge\\
+44-term quadratic, lasso & \PLasso & \CVLasso & \TestLasso & \MapeLasso\\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \section{Interpretation and limitations}
-An eight-parameter law built from engineering knowledge explains most of the variation in strength, gives interpretable answers about cement substitutes, and comes within about three percentage points of a 44-term black box on unseen mixtures. The spline model confirms the exponential water effect and locates the law's main weakness, late-age hardening. Limitations: (1) the data pool several laboratories \citep{yeh1998} with unrecorded curing and testing conditions, which may explain part of the remaining 15--19\% error; (2) the standard errors assume independent, constant-variance errors, while repeated tests of a mixture are correlated and young concrete varies more, so they are optimistic and we rely on grouped CV and a held-out test set for comparisons; (3) recipes were not randomized (L7), so the slag and fly-ash effects are associations given $\wb$ and age; (4) predictions are on the log scale, so $e^{\hat Y}$ estimates median rather than mean strength, and apply only within $\wb\in[\WBmin,\WBmax]$ and ages of 1--365 days.
+An eight-parameter law built from engineering knowledge explains most of the variation in strength, gives interpretable answers about cement substitutes, and comes within about three percentage points of a 44-term black box on unseen mixtures. The spline model confirms the exponential water effect and locates the law's main weakness, late-age hardening. Limitations: (1) the data pool several laboratories \citep{yeh1998} with unrecorded curing and testing conditions, which may explain part of the remaining 15--19\% error; (2) the standard errors assume independent, constant-variance errors, while repeated tests of a mixture are correlated and young concrete varies more, so they are optimistic and we rely on grouped CV and a held-out test set for comparisons; (3) recipes were not randomized, so the slag and fly-ash effects are associations given $\wb$ and age; (4) predictions are on the log scale, so $e^{\hat Y}$ estimates median rather than mean strength, and apply only within $\wb\in[\WBmin,\WBmax]$ and ages of 1--365 days.
 
 
 \small
 \begin{thebibliography}{9}
 \bibitem[Abrams(1918)]{abrams1918} Abrams, D.~A. (1918). \emph{Design of Concrete Mixtures}. Bulletin~1, Structural Materials Research Laboratory, Lewis Institute, Chicago.
-\bibitem[Maddu(2026)]{maddu2026} Maddu, S. (2026). \emph{Applied Statistics and Data Science I: Lecture Notes}. Johns Hopkins University.
 \bibitem[Yeh(1998)]{yeh1998} Yeh, I.-C. (1998). Modeling of strength of high-performance concrete using artificial neural networks. \emph{Cement and Concrete Research}, 28(12), 1797--1808.
 \bibitem[Yeh(2007)]{ucidata} Yeh, I.-C. (2007). Concrete Compressive Strength [Dataset]. UCI Machine Learning Repository. \url{https://doi.org/10.24432/C5PK67}.
 \end{thebibliography}

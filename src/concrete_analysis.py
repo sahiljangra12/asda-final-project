@@ -21,12 +21,12 @@ how fast it gets there. We ask:
 Course concepts used (Fall 2026 syllabus numbering)
 ---------------------------------------------------
   * Parametric nonlinear regression: Y = f(X; theta) + eps fitted by nonlinear
-    least squares (Gaussian MLE); standard errors; diagnostics   (L20; L13)
+    least squares (Gaussian MLE); standard errors; diagnostics
   * Flexible regression: B-spline basis expansion, smoothing penalty,
-    generalized additive model; flexibility chosen by CV          (L21; L14)
+    generalized additive model; flexibility chosen by CV
   * Generalization and regularization: grouped K-fold CV, held-out test
-    mixtures, AIC/BIC, ridge and lasso                             (L14, L15, L16)
-  * Baseline: multiple linear regression in matrix form            (L11, L12)
+    mixtures, AIC/BIC, ridge and lasso
+  * Baseline: multiple linear regression in matrix form
 
 Design choice: 1,030 tests come from 427 distinct mixtures, many tested at
 several ages, so CV folds and the held-out test set are formed from whole
@@ -94,7 +94,7 @@ def split_by_mixture(d, rng):
 
 
 # ---------------------------------------------------------------------------
-# Concept 1: nonlinear regression (L20)
+# Concept 1: nonlinear regression
 # ---------------------------------------------------------------------------
 # log f = log A - k w/b + d_s s + d_a a + b_sp sp + log( t / (c + t) ),
 # c = exp(g0 + g_s s + g_a a)   (days to reach half the long-run strength)
@@ -146,7 +146,7 @@ def predict_law(fit, d, which="full"):
 
 
 # ---------------------------------------------------------------------------
-# Baseline: linear regression (L11-L12), Abrams in log-linear form
+# Baseline: linear regression, Abrams in log-linear form
 # ---------------------------------------------------------------------------
 LA_CENTER = np.log(28.0)
 
@@ -157,7 +157,7 @@ def linear_X(d, ratio="wb"):
 
 
 # ---------------------------------------------------------------------------
-# Concept 2: generalized additive model of P-splines (L21)
+# Concept 2: generalized additive model of P-splines
 # ---------------------------------------------------------------------------
 GAM_TERMS = [("wb", "water / binder", 0.23, 0.91), ("log_age", "log age (days)", 0.0, np.log(366)),
              ("slag_share", "slag share", 0.0, 0.62), ("ash_share", "fly-ash share", 0.0, 0.42),
@@ -178,7 +178,7 @@ def predict_gam(fit, d):
 
 
 # ---------------------------------------------------------------------------
-# Concept 3: regularized black box (L16) on all ingredients
+# Concept 3: regularized black box on all ingredients
 # ---------------------------------------------------------------------------
 def quad_X(d):
     base = np.column_stack([d[ING].to_numpy(), d.log_age.to_numpy() - LA_CENTER])
@@ -211,7 +211,7 @@ def penalized_predict(fit, X):
 
 
 # ---------------------------------------------------------------------------
-# Grouped K-fold CV helpers (L14)
+# Grouped K-fold CV helpers
 # ---------------------------------------------------------------------------
 def cv_errors(d, folds, fit_fn, pred_fn):
     sq = np.empty(len(d))
@@ -237,7 +237,7 @@ def cv_penalized(d, folds, Xfun, method, lams):
 
 
 # ---------------------------------------------------------------------------
-# Diagnostics (L13) for the nonlinear law
+# Diagnostics for the nonlinear law
 # ---------------------------------------------------------------------------
 def diagnostics(d, fit_full):
     out = {}
@@ -261,7 +261,7 @@ def diagnostics(d, fit_full):
     sr = fit_full["resid"] / np.sqrt(fit_full["sigma2"] * (1 - h))
     osm, osr = stats.probplot(sr, dist="norm", fit=False)
     out["qq_corr"] = float(np.corrcoef(osm, osr)[0, 1])
-    # correlation of the parameter estimates (collinearity, L13)
+    # correlation of the parameter estimates (collinearity)
     cov = fit_full["cov"]
     corr = cov / np.sqrt(np.outer(np.diag(cov), np.diag(cov)))
     out["max_param_corr"] = float(np.max(np.abs(corr - np.eye(len(corr)))))
@@ -416,7 +416,7 @@ def main():
                "wb_min": float(d.wb.min()), "wb_max": float(d.wb.max()),
                "strength_min": float(d.strength.min()), "strength_max": float(d.strength.max())}
 
-    # --- Concept 1: nonlinear law (L20) ---
+    # --- Concept 1: nonlinear law ---
     law = fit_law(train, "full")
     law_s = fit_law(train, "simple")
     th, se = law["theta"], law["se"]
@@ -443,7 +443,7 @@ def main():
     fig_diagnostics(raw, law, h, cook, sr)
     fig_law(train, law)
 
-    # --- baseline: linear regression (L11-L12) ---
+    # --- baseline: linear regression ---
     lin = st.ols(st.add_intercept(linear_X(train)), ytr)
     lin_wc = st.ols(st.add_intercept(linear_X(train, "wc")), ytr)
 
@@ -454,7 +454,7 @@ def main():
     lin_wc_cv = cv_errors(train, folds, lambda tr: lin_fit(tr, "wc"),
                           lambda m, te: st.add_intercept(linear_X(te, "wc")) @ m["beta"])
 
-    # --- Concept 2: GAM with smoothing chosen by grouped CV (L21, L14) ---
+    # --- Concept 2: GAM with smoothing chosen by grouped CV ---
     gam_lams = np.geomspace(0.01, 1e4, 13)
     gam_rows = []
     for lam in gam_lams:
@@ -477,7 +477,7 @@ def main():
         gam_curves[col] = {"label": lab, "x": x.round(4).tolist(),
                            "s": st.gam_term(gfit, k, st.bspline_basis(x, lo, hi, n_inner=N_INNER)).round(4).tolist()}
 
-    # --- Concept 3: regularization (L16), lasso path on mixed features ---
+    # --- Concept 3: regularization, lasso path on mixed features ---
     Xm, names_m = mixed_X(train)
     Zm, *_ = st.standardize(Xm)
     lams_m = np.geomspace(600, 0.05, 70)
@@ -506,13 +506,13 @@ def main():
     ridge_m = penalized_fit(Xq_tr, ytr, "ridge", lam_r)
     lasso_m = penalized_fit(Xq_tr, ytr, "lasso", lam_l)
     preds = {
-        "Linear: water/cement + age (L12)": (st.add_intercept(linear_X(test, "wc")) @ lin_wc["beta"], lin_wc_cv, 4, ps.GREY),
-        "Linear: water/binder + age (L12)": (st.add_intercept(linear_X(test)) @ lin["beta"], lin_cv, 4, ps.GREY),
-        "Nonlinear law, 3 parameters (L20)": (predict_law(law_s, test, "simple"), (law_s_cv, law_s_cv_se), 3, ps.ORANGE),
-        "Nonlinear law + binder, 8 parameters (L20)": (predict_law(law, test, "full"), (law_cv, law_cv_se), 8, ps.ORANGE),
-        "Additive splines, GAM (L21)": (predict_gam(gfit, test), (best["cv_mse"], best["cv_se"]), round(gfit["edf"], 1), ps.BLUE),
-        "44-term quadratic + ridge (L16)": (penalized_predict(ridge_m, Xq_te), (float(mse_r.min()), float(se_r[np.argmin(mse_r)])), 45, "#b9bec6"),
-        "44-term quadratic + lasso (L16)": (penalized_predict(lasso_m, Xq_te), (float(mse_l.min()), float(se_l[np.argmin(mse_l)])),
+        "Linear: water/cement + age": (st.add_intercept(linear_X(test, "wc")) @ lin_wc["beta"], lin_wc_cv, 4, ps.GREY),
+        "Linear: water/binder + age": (st.add_intercept(linear_X(test)) @ lin["beta"], lin_cv, 4, ps.GREY),
+        "Nonlinear law, 3 parameters": (predict_law(law_s, test, "simple"), (law_s_cv, law_s_cv_se), 3, ps.ORANGE),
+        "Nonlinear law + binder, 8 parameters": (predict_law(law, test, "full"), (law_cv, law_cv_se), 8, ps.ORANGE),
+        "Additive splines, GAM": (predict_gam(gfit, test), (best["cv_mse"], best["cv_se"]), round(gfit["edf"], 1), ps.BLUE),
+        "44-term quadratic + ridge": (penalized_predict(ridge_m, Xq_te), (float(mse_r.min()), float(se_r[np.argmin(mse_r)])), 45, "#b9bec6"),
+        "44-term quadratic + lasso": (penalized_predict(lasso_m, Xq_te), (float(mse_l.min()), float(se_l[np.argmin(mse_l)])),
                                            int((np.abs(lasso_m["beta"]) > 1e-10).sum()) + 1, "#b9bec6"),
     }
     comp = []
@@ -577,10 +577,10 @@ def write_macros(r):
     m["WBCurv"] = f"{G['wb_curvature']:.3f}"
     m["FirstEntry"] = r["lasso_entry_order"][0][1]; m["SecondEntry"] = r["lasso_entry_order"][1][1]
     m["LamRidge"] = f"{r['lam_ridge']:.3g}"; m["LamLasso"] = f"{r['lam_lasso']:.3f}"
-    keymap = {"Linear: water/cement + age (L12)": "WC", "Linear: water/binder + age (L12)": "WB",
-              "Nonlinear law, 3 parameters (L20)": "Simple", "Nonlinear law + binder, 8 parameters (L20)": "Law",
-              "Additive splines, GAM (L21)": "Gam", "44-term quadratic + ridge (L16)": "Ridge",
-              "44-term quadratic + lasso (L16)": "Lasso"}
+    keymap = {"Linear: water/cement + age": "WC", "Linear: water/binder + age": "WB",
+              "Nonlinear law, 3 parameters": "Simple", "Nonlinear law + binder, 8 parameters": "Law",
+              "Additive splines, GAM": "Gam", "44-term quadratic + ridge": "Ridge",
+              "44-term quadratic + lasso": "Lasso"}
     for lab, key in keymap.items():
         c = comp[lab]
         m[f"CV{key}"] = f"{np.sqrt(c['cv_mse']):.3f}"

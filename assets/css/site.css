@@ -58,6 +58,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .grid2 { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 32px; align-items: start }
 .grid2.even { grid-template-columns: repeat(2, minmax(0, 1fr)) }
 .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px }
+.grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px }
+@media (max-width: 900px) { .grid4 { grid-template-columns: 1fr 1fr } }
 .fig { position: relative; min-height: 380px; background: var(--bg); border: 1px solid var(--line) }
 .alt .fig { background: #fff }
 .fig.short { min-height: 260px } .fig.tall { min-height: 460px }
@@ -102,6 +104,7 @@ tr.hl td { background: #eef5fd }
 .axis text { fill: var(--ink2); font: 12px var(--body) }
 .axis line { stroke: var(--line) } .axis .zero { stroke: var(--ink3) }
 .axis-title { fill: var(--ink2); font: 600 12.5px var(--head); letter-spacing: .06em }
+.lbl { fill: var(--ink); font: 500 12.5px var(--body) }
 .nt { text-transform: none; letter-spacing: .02em }
 
 /* tooltip */
@@ -249,7 +252,7 @@ details.math .f { font-family: "Times New Roman", serif; font-size: 18px; overfl
 @media (max-width: 900px) { .split { grid-template-columns: 1fr } .verdicts, .groups3 { grid-template-columns: 1fr } .trust { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
 @media (max-width: 600px) { .trust { grid-template-columns: 1fr } .eq .op { font-size: 30px } .slidenav span { min-width: 90px } .balrow { font-size: 13.5px } }
 
-@media (min-width: 901px) { #s1 .wrap > * { max-width: 50% } #s1 h1 { font-size: clamp(44px, 5vw, 76px) } }
+@media (min-width: 901px) { .hero#s1 .wrap > * { max-width: 50% } .hero#s1 h1 { font-size: clamp(44px, 5vw, 76px) } }
 @media (max-width: 600px) { .eq { flex-wrap: wrap } .eq .tile { flex: 1 1 100% } }
 @media (max-width: 900px) { #s1 #heroDots { display: none } .wide-only { display: none } }
 

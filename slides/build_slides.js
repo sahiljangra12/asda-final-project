@@ -73,7 +73,10 @@ const note = (slide, who, text) => slide.addNotes(`[Presenter: ${who}] ` + text)
 const SITE = "https://sahiljangra12.github.io/asda-final-project/email.html";
 const TALK = (() => { const t = fs.readFileSync(path.join(ROOT, "assets/js/talk.js"), "utf8");
   const a = t.indexOf("email: {"), b = t.indexOf("concrete: {");
-  return new Function("return {" + t.slice(a, b).trim().replace(/,$/, "") + "}")().email; })();
+  return new Function("return {" + t.slice(a, b).trim().replace(/,$/, "") + "}")(); })().email;
+const TALKF = (() => { const t = fs.readFileSync(path.join(ROOT, "assets/js/talk.js"), "utf8");
+  const a = t.indexOf("email: {"), b = t.indexOf("concrete: {");
+  return new Function("return {" + t.slice(a, b).trim().replace(/,$/, "") + "}")(); })().foundations;
 const SHOT = f => path.join(ROOT, "slides/screens", f + ".png");
 const imgSize = f => { const b = fs.readFileSync(SHOT(f)); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
 const oneIn = p => { const k = 1 / p; if (k >= 1e6) return `1 in ${Math.round(k / 1e6)} million`; const st = k > 1000 ? 100 : 10; return `1 in ${(Math.round(k / st) * st).toLocaleString()}`; };
@@ -125,14 +128,14 @@ s = screen("s2", "A coin flip decided who got which email", "Why we can trust th
 speak(s, "s2", "Because the email was assigned at random, these are causal effects, not just correlations. The table shows the groups were twins before the email.", "Unit of observation is one customer; outcomes are visit, conversion and spend over two weeks; no missing values.");
 
 // s3 · both emails made money
-s = screen("s3", "Both emails made money", "Finding 1 · Question 1 · A/B test (L6, L7)", { img: "s3", proofs: [
+s = screen("s3", "Both emails made money", "Finding 1 · Question 1 · A/B test", { img: "s3", proofs: [
   `Per customer: ${usd(C0.revenue_per_customer)} with no email → ${usd(M.revenue_per_customer)} men's (+${Math.round(100 * (M.revenue_per_customer / C0.revenue_per_customer - 1))}%), ${usd(W.revenue_per_customer)} women's (+${Math.round(100 * (W.revenue_per_customer / C0.revenue_per_customer - 1))}%)`,
   `Not luck: a gap this big by chance ≈ ${oneIn(wMC.p)} (men's), ${oneIn(wWC.p)} (women's)`,
-  `T = ${wMC.t.toFixed(2)} and ${wWC.t.toFixed(2)}; by the CLT (L5), T ≈ N(0,1) under H0`] });
+  `T = ${wMC.t.toFixed(2)} and ${wWC.t.toFixed(2)}; by the CLT, T ≈ N(0,1) under H0`] });
 speak(s, "s3", "Black lines are 95% confidence intervals. The p-value turned into words: if the email did nothing, a gap this big would happen about once in nine million tries.", `T = (X̄_T − X̄_C)/√(S_T²/n_T + S_C²/n_C) = ${wMC.diff.toFixed(3)}/${wMC.se.toFixed(3)} = ${wMC.t.toFixed(2)}; unequal spreads allowed; CLT makes T ≈ N(0,1).`);
 
 // s4 · no false alarms
-s = screen("s4", "Some \"significant\" results are just luck", "Not fooling ourselves · Type I error (L6)", { img: "s4", proofs: [
+s = screen("s4", "Some \"significant\" results are just luck", "Not fooling ourselves · Type I error", { img: "s4", proofs: [
   "20 fake experiments where nobody gets an email: about 1 in 20 still passes p < 0.05",
   `With k tests, P(at least one false alarm) = 1 − 0.95^k: ${Math.round(100 * R.type1.p_any_false_alarm["10"])}% for 10 tests`,
   `So we fixed two questions in advance (each email vs none). "Men's beats women's on revenue" (p = ${wMW.p.toFixed(2)}) was not one of them: we do not claim it.`] });
@@ -140,7 +143,7 @@ speak(s, "s4", "On the website we press the button live: it splits the no-email 
 
 // s5 · more buyers
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Talk" });
-s.addText("More buyers, not bigger baskets", { placeholder: "title" }); kicker(s, "Finding 2 · Question 2 · the headline · bootstrap (L6)");
+s.addText("More buyers, not bigger baskets", { placeholder: "title" }); kicker(s, "Finding 2 · Question 2 · the headline · bootstrap");
 simpleBox(s, "s5", 0.5, 1.3, 4.0, 1.12);
 proofs(s, [`Out of every 1,000 customers: ${(1000 * C0.conv_rate).toFixed(1)} buy with no email, ${(1000 * M.conv_rate).toFixed(1)} after the men's email`,
   `Each buyer spends about the same: $${C0.basket.toFixed(0)} vs $${M.basket.toFixed(0)}`,
@@ -156,7 +159,7 @@ speak(s, "s5", "Revenue per customer splits exactly into how many buy times how 
 
 // s6 · men's email wins more buyers
 const pMW = pc["Mens E-Mail > Womens E-Mail"].prob;
-s = screen("s6", "The men's email wins more buyers", "Finding 3 · which email converts better? · Bayesian updating (L9, L10)", { img: "s6", proofs: [
+s = screen("s6", "The men's email wins more buyers", "Finding 3 · which email converts better? · Bayesian updating", { img: "s6", proofs: [
   `${(100 * pMW).toFixed(2)}% probability the men's email turns more customers into buyers than the women's`,
   "Start with no opinion (flat curves); update with every customer; the curves narrow and separate",
   "Same answer when we start sceptical (assume emails do nothing)"] });
@@ -164,11 +167,11 @@ speak(s, "s6", "On the website, press Play to watch the belief curves sharpen as
 
 // s7 · for whom: logistic regression
 const mo = { c: lgp("Men's only", "No E-Mail").p, m: lgp("Men's only", "Mens E-Mail").p, w: lgp("Men's only", "Womens E-Mail").p };
-s = screen("s7", "Men's email works on everyone; women's doesn't", "Finding 4 · for whom? · logistic regression (L18)", { img: "s7", proofs: [
+s = screen("s7", "Men's email works on everyone; women's doesn't", "Finding 4 · for whom? · logistic regression", { img: "s7", proofs: [
   `Men's-only buyers: men's email ×${(mo.m / mo.c).toFixed(1)} the chance of buying; women's email ×${(mo.w / mo.c).toFixed(1)}`,
   `Who buys anyway: recent customers (odds ×${lgc("recency (months)").odds_ratio.toFixed(2)} per extra month away), bigger past spenders, returning customers`,
   `Interactions lower AIC only slightly (${LG.aic["no interactions"].toFixed(0)} → ${LG.aic["with interactions"].toFixed(0)}): group differences are suggestive`] });
-speak(s, "s7", "Logistic regression turns a profile into a chance of buying. On the website we build a customer live and watch the bars.", "log-odds = x^T beta; fitted by maximum likelihood with Newton–Raphson (L8); e^beta is an odds ratio; SEs from the inverse Fisher information.");
+speak(s, "s7", "Logistic regression turns a profile into a chance of buying. On the website we build a customer live and watch the bars.", "log-odds = x^T beta; fitted by maximum likelihood with Newton–Raphson; e^beta is an odds ratio; SEs from the inverse Fisher information.");
 
 // s8 · why trust it
 s = screen("s8", "Four reasons to trust the result", "Why you can believe this", { wide: true, img: "s8", imgH: 1.85, proofs: [
@@ -179,13 +182,13 @@ speak(s, "s8", `Randomized, three methods agree, our shortcut holds (bootstrap e
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Talk" });
 s.addText("Everything is checkable", { placeholder: "title" }); kicker(s, "For the curious and for Q&A");
 simpleBox(s, "s9", 0.5, 1.3, 9.0, 0.6);
-[["Run the real code", "Our Python, the full data and all 41 unit tests run live in the browser (Code Lab).", "lab.html"], ["Methods and Q&A", "Every concept: lecture number, board derivation, function and unit test.", "methods.html"], ["Report dataset", "Concrete strength: nonlinear regression, splines, ridge and lasso.", "concrete.html"]].forEach(([h, t, u], k) => { const x = 0.5 + k * 3.05;
+[["Run the real code", "Our Python, the full data and all 50 unit tests run live in the browser (Code Lab).", "lab.html"], ["Methods and Q&A", "Every concept: formula, board derivation, function and unit test.", "methods.html"], ["Report dataset", "Concrete strength: nonlinear regression, splines, ridge and lasso.", "concrete.html"]].forEach(([h, t, u], k) => { const x = 0.5 + k * 3.05;
   s.addShape(pres.shapes.RECTANGLE, { x, y: 2.15, w: 2.85, h: 2.45, fill: { color: HEX.lt2 }, line: { color: "E3E3E3" }, objectName: h });
   tb(s, h, { x: x + 0.2, y: 2.3, w: 2.45, h: 0.4, fontSize: 16, bold: true, fontFace: THEME.headFontFace });
   tb(s, t, { x: x + 0.2, y: 2.8, w: 2.45, h: 1.1, fontSize: 12.5 });
   tb(s, [{ text: "Open " + u, options: { hyperlink: { url: SITE.replace("email.html", u) }, color: HEX.accent1, bold: true } }], { x: x + 0.2, y: 4.05, w: 2.45, h: 0.35, fontSize: 12 }); });
 footer(s, "s9");
-speak(s, "s9", "Thank you. We are happy to open any function or run any test.", "python -m pytest runs all 31 tests; run_all.py reproduces every number.");
+speak(s, "s9", "Thank you. We are happy to open any function or run any test.", "python -m pytest runs all 50 tests; run_all.py reproduces every number.");
 
 // thank-you
 s = pres.addSlide({ masterName: "DARK_TITLE", sectionTitle: "Talk" });
@@ -230,7 +233,7 @@ note(s, "Zimo", "Bars are sample means with 95% intervals from the CLT. Both ema
 
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Backup: technical detail" });
 s.addText("A/B test: both emails raise revenue", { placeholder: "title" });
-kicker(s, "L6–L7 · H0: μT = μC vs H1: μT ≠ μC, unequal variances; two comparisons planned in advance");
+kicker(s, "H0: μT = μC vs H1: μT ≠ μC, unequal variances; two comparisons planned in advance");
 const hdr = ["Comparison", "Difference ($/customer)", "SE", "T", "p", "Planned?"].map(t => ({ text: t, options: { bold: true, color: "FFFFFF", fill: { color: HEX.dk1 } } }));
 const row = (lab, w) => [lab, usd(w.diff), w.se.toFixed(3), w.t.toFixed(2), sci(w.p), { text: w.primary ? "yes" : "no", options: { bold: true } }];
 s.addTable([hdr, row("Men's vs control", wMC), row("Women's vs control", wWC), row("Men's vs women's", wMW)],
@@ -244,13 +247,13 @@ s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 5.2, y: 3.4, w: 4.3, h: 1.6, fill
 tb(s, [{ text: "Type I error", options: { bold: true, breakLine: true } },
   { text: `Men's vs women's has p = ${wMW.p.toFixed(3)}, but it was not planned; with many looks, false alarms pile up (1 − 0.95^k). We answer it with conversion instead (Bayes).` }],
   { x: 5.4, y: 3.5, w: 3.95, h: 1.45, fontSize: 13, paraSpaceAfter: 4 });
-note(s, "Zimo", "Two pre-planned tests on revenue per customer, unequal variances allowed. Both emails clearly beat control. The men's-vs-women's comparison was not planned, so its p = 0.03 is weak evidence: running many comparisons inflates the Type I error rate (L6). On the board: T = 0.770 / 0.145 = 5.30.");
+note(s, "Zimo", "Two pre-planned tests on revenue per customer, unequal variances allowed. Both emails clearly beat control. The men's-vs-women's comparison was not planned, so its p = 0.03 is weak evidence: running many comparisons inflates the Type I error rate. On the board: T = 0.770 / 0.145 = 5.30.");
 
 // =====================================================================
 
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Backup: technical detail" });
 s.addText("Bayesian view: the men's email converts best", { placeholder: "title" });
-kicker(s, "L9–L10 · prior θ ~ Beta(1,1); posterior θ | x ~ Beta(1 + h, 1 + n − h); comparisons by Monte Carlo (L5)");
+kicker(s, "prior θ ~ Beta(1,1); posterior θ | x ~ Beta(1 + h, 1 + n − h); comparisons by Monte Carlo");
 fig(s, "H3_posteriors.png", 0.4, 1.4, 5.8, 1.985, "Posterior densities");
 const prow = (lab, k) => [lab, { text: pc[k].prob >= 0.9999 ? ">0.999" : pc[k].prob.toFixed(3), options: { bold: true, align: "right" } }, { text: `${(100 * pc[k].diff_lo).toFixed(2)} to ${(100 * pc[k].diff_hi).toFixed(2)} pp`, options: { align: "right" } }];
 s.addTable([
@@ -264,7 +267,7 @@ note(s, "Feipeng Liu", "Conjugacy: Beta prior times Binomial likelihood gives a 
 // ---------- logistic regression ----------
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Backup: technical detail" });
 s.addText("Logistic regression: who buys, and for whom", { placeholder: "title" });
-kicker(s, "L18 · P(buy | x) = 1 / (1 + e^(−xᵀβ)); MLE by Newton–Raphson; odds ratios e^β with 95% CIs");
+kicker(s, "P(buy | x) = 1 / (1 + e^(−xᵀβ)); MLE by Newton–Raphson; odds ratios e^β with 95% CIs");
 fig(s, "H5_heterogeneity.png", 0.4, 1.4, 5.6, 2.37, "Predicted chance of buying by group and email");
 const orRows = ["men's email", "women's email", "new customer", "log(1 + past spend)", "recency (months)", "women's email x men's only"].map(t => { const c = lgc(t); return [t, `${c.odds_ratio.toFixed(2)} (${c.or_lo.toFixed(2)}–${c.or_hi.toFixed(2)})`]; });
 s.addTable([[{ text: "Term", options: { bold: true } }, { text: "Odds ratio (95% CI)", options: { bold: true } }], ...orRows],
@@ -276,7 +279,7 @@ note(s, "Shounak", "Bernoulli likelihood; log-odds linear in the features; no cl
 
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Backup: technical detail" });
 s.addText("The bootstrap splits the lift: it is all buyers", { placeholder: "title" });
-kicker(s, `L6 · μ = p·m, so μT/μC = (pT/pC)·(mT/mC); B = ${R.B.toLocaleString()} resamples of each arm, percentile 95% CIs`);
+kicker(s, `μ = p·m, so μT/μC = (pT/pC)·(mT/mC); B = ${R.B.toLocaleString()} resamples of each arm, percentile 95% CIs`);
 fig(s, "H4_decomposition.png", 0.5, 1.4, 5.6, 1.666, "Revenue decomposition");
 stat(s, 6.6, 1.4, 2.9, Math.abs(bM.buyer_share.obs - 1) < 0.05 ? "≈100%" : `${(100 * bM.buyer_share.obs).toFixed(0)}%`, `of the men's email's log-lift is from more buyers (95% CI ${(100 * bM.buyer_share.lo).toFixed(0)}–${(100 * bM.buyer_share.hi).toFixed(0)}%)`, HEX.accent1);
 stat(s, 6.6, 2.6, 2.9, `${(100 * bW.buyer_share.obs).toFixed(0)}%`, `for the women's email (95% CI ${(100 * bW.buyer_share.lo).toFixed(0)}–${(100 * bW.buyer_share.hi).toFixed(0)}%)`, HEX.accent2);
@@ -291,7 +294,7 @@ kicker(s, "Does the CLT really hold for spend that is 99% zeros? Bootstrap SE vs
 fig(s, "H6_bootstrap_vs_clt.png", 0.8, 1.4, 8.4, 2.859, "Bootstrap vs CLT");
 tb(s, `Men's: bootstrap SE ${bM.diff.se_boot.toFixed(3)} vs formula ${bM.welch_se.toFixed(3)}. Women's: ${bW.diff.se_boot.toFixed(3)} vs ${bW.welch_se.toFixed(3)}. Agreement within 2%: the normal approximation behind T is safe here.`,
   { x: 0.5, y: 4.45, w: 9.0, h: 0.7, fontSize: 14 });
-note(s, "Sreekar", "A sanity check that links two concepts. If the CLT approximation were poor, the bootstrap distribution of the mean difference would be skewed and its SE would differ from Welch's. They match closely, so the tests are trustworthy. Our code also has 41 unit tests: for example, our test statistic matches scipy, our Beta update gives the same answer sequentially and in one batch, and the revenue identity holds exactly.");
+note(s, "Sreekar", "A sanity check that links two concepts. If the CLT approximation were poor, the bootstrap distribution of the mean difference would be skewed and its SE would differ from Welch's. They match closely, so the tests are trustworthy. Our code also has 50 unit tests: for example, our test statistic matches scipy, our Beta update gives the same answer sequentially and in one batch, and the revenue identity holds exactly.");
 
 // =====================================================================
 
@@ -319,19 +322,19 @@ pres.addSection({ title: "Backup: code and board" });
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Backup: code and board" });
 s.addText("Backup: where each method lives in the code", { placeholder: "title" });
 const code = [
-  ["Method (lecture)", "Function in src/asda/stats_tools.py", "Unit test in tests/"],
-  ["Test statistic, p-value (L5–L6)", "welch_t(x_t, x_c)", "test_welch_matches_scipy"],
-  ["Type I error, A/A tests (L6)", "hillstrom_analysis.type1_demo", "test_type1_error_rate_is_near_alpha"],
-  ["Bootstrap, percentile CI (L6)", "bootstrap_two_sample, percentile_ci", "test_bootstrap_se_matches_analytic…"],
-  ["Beta–Binomial update (L9–L10)", "beta_posterior(h, n, α0, β0)", "test_beta_posterior_update_and_sequential…"],
-  ["P(θA > θB), Monte Carlo (L5, L10)", "prob_greater(post_a, post_b, M)", "test_prob_greater_symmetric_and_extreme"],
-  ["Logistic regression, MLE (L18, L8)", "logistic_fit(X, y)", "test_logistic_matches_sklearn_unpenalized"],
+  ["Method", "Function in src/asda/stats_tools.py", "Unit test in tests/"],
+  ["Test statistic, p-value", "welch_t(x_t, x_c)", "test_welch_matches_scipy"],
+  ["Type I error, A/A tests", "hillstrom_analysis.type1_demo", "test_type1_error_rate_is_near_alpha"],
+  ["Bootstrap, percentile CI", "bootstrap_two_sample, percentile_ci", "test_bootstrap_se_matches_analytic…"],
+  ["Beta–Binomial update", "beta_posterior(h, n, α0, β0)", "test_beta_posterior_update_and_sequential…"],
+  ["P(θA > θB), Monte Carlo", "prob_greater(post_a, post_b, M)", "test_prob_greater_symmetric_and_extreme"],
+  ["Logistic regression, MLE", "logistic_fit(X, y)", "test_logistic_matches_sklearn_unpenalized"],
   ["Revenue identity", "hillstrom_analysis.decomposition_stats", "test_revenue_identity_holds_exactly"],
 ];
 s.addTable(code.map((r, i) => r.map(t => ({ text: t, options: i === 0 ? { bold: true, color: "FFFFFF", fill: { color: HEX.dk1 } } : {} }))),
   { x: 0.5, y: 1.2, w: 9, colW: [2.6, 3.3, 3.1], fontSize: 12, fontFace: THEME.bodyFontFace, color: S.text1, border: { type: "solid", pt: 0.5, color: "E3E3E3" }, rowH: 0.4, objectName: "code map" });
-tb(s, "Reproduce everything: python src/hillstrom_analysis.py (seed 20261207) · python -m pytest (41 tests)", { x: 0.5, y: 4.75, w: 9, h: 0.35, fontSize: 12, color: "5C5C5C" });
-note(s, "All", "If asked to find a function: every statistical method is a short, commented function in stats_tools.py, written from the lecture formulas, and each has a test comparing it with scipy or with a property from lecture.");
+tb(s, "Reproduce everything: python src/hillstrom_analysis.py (seed 20261207) · python -m pytest (50 tests)", { x: 0.5, y: 4.75, w: 9, h: 0.35, fontSize: 12, color: "5C5C5C" });
+note(s, "All", "If asked to find a function: every statistical method is a short, commented function in stats_tools.py, written from the course formulas, and each has a test comparing it with scipy or with a property from lecture.");
 
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Backup: code and board" });
 s.addText("Backup: the three derivations for the board", { placeholder: "title" });
@@ -347,9 +350,61 @@ note(s, "All", "Each of us should be able to write any of these on the board.");
 
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Backup: code and board" });
 s.addText("Backup: evidence accumulates sequentially", { placeholder: "title" });
-kicker(s, "L10 · sequential updating reaches the same posterior as one batch update");
+kicker(s, "sequential updating reaches the same posterior as one batch update");
 fig(s, "H7_sequential.png", 0.5, 1.45, 9.0, 3.874, "Sequential updating");
 note(s, "Feipeng Liu", "Feeding customers in random order, the posterior probability that the men's email beats control is noisy for the first few hundred customers per arm and then settles above 0.95.");
+
+
+// =====================================================================
+// BACKUP: DEEP DIVE (foundations.html#s1 … #s7), for questions on the probability behind the experiment
+const FD = R.foundations, FP = FD.arms;
+const DSITE = SITE.replace("email.html", "foundations.html");
+function dscreen(id, title, kick, items, img) {
+  const s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Backup: deep dive" });
+  s.addText(title, { placeholder: "title" }); kicker(s, kick);
+  s.addShape(pres.shapes.RECTANGLE, { x: 0.5, y: 1.3, w: 4.0, h: 1.12, fill: { color: "FFF8E6" }, line: { color: "FFF8E6" }, objectName: "simple words box" });
+  s.addShape(pres.shapes.RECTANGLE, { x: 0.5, y: 1.3, w: 0.06, h: 1.12, fill: { color: "E8A317" }, line: { color: "E8A317" }, objectName: "simple words bar" });
+  tb(s, [{ text: "IN SIMPLE WORDS", options: { bold: true, fontSize: 9.5, color: "8A5D00", charSpacing: 2, breakLine: true } }, { text: TALKF[id][2], options: { fontSize: 11.5 } }], { x: 0.7, y: 1.38, w: 3.7, h: 1.0, paraSpaceAfter: 3 });
+  proofs(s, items, 0.5, 2.55, 4.0, 2.3, 11.5);
+  picture(s, img, 4.75, 1.3, 4.75, 3.55, title);
+  s.addShape(pres.shapes.RECTANGLE, { x: 0.5, y: 4.93, w: 1.75, h: 0.27, fill: { color: HEX.dk1 }, line: { color: HEX.dk1 }, objectName: "speaker chip" });
+  tb(s, TALKF[id][0].toUpperCase(), { x: 0.58, y: 4.95, w: 1.65, h: 0.24, fontSize: 9.5, bold: true, color: "FFFFFF", valign: "middle" });
+  tb(s, [{ text: "Live: foundations.html#" + id, options: { hyperlink: { url: `${DSITE}#${id}` }, color: HEX.accent1 } }], { x: 2.4, y: 4.95, w: 3.5, h: 0.24, fontSize: 9.5, valign: "middle" });
+  note(s, TALKF[id][0], `SAY (simple words): ${TALKF[id][2]}  LIVE VERSION: ${DSITE}#${id}`);
+  return s; }
+pres.addSection({ title: "Backup: deep dive" });
+dscreen("s1", "Every customer is a coin flip", "Bernoulli → Binomial · Poisson limit · normal approximation · Geometric waiting time", [
+  `Men's email: ${FP["Mens E-Mail"].buyers} buyers of ${FP["Mens E-Mail"].n.toLocaleString()}; Binomial SD ${FP["Mens E-Mail"].sd_binom.toFixed(2)} vs Poisson SD ${FP["Mens E-Mail"].sd_poisson.toFixed(2)}`,
+  "Thousands of customers: the count is bell-shaped (CLT), so normal-based tests apply",
+  `Customers per sale (mean 1/θ): ${Math.round(FP["Mens E-Mail"].geom_mean)} with the men's email, ${Math.round(FP["No E-Mail"].geom_mean)} without`], "f1");
+dscreen("s2", "Open, then buy: the email works at the first step", "Multiplication rule · conditional probability · Bayes' rule · independence", [
+  `P(visit): ${pct(FP["No E-Mail"].p_visit, 1)} → ${pct(FP["Mens E-Mail"].p_visit, 1)} with the men's email`,
+  `P(buy | visit): ${pct(FP["No E-Mail"].p_buy_given_visit, 1)} vs ${pct(FP["Mens E-Mail"].p_buy_given_visit, 1)}`,
+  `Bayes' rule: 33% of customers got the men's email, but ${pct(FD.bayes_rule["Mens E-Mail"], 0)} of buyers did, so buying is not independent of the email`], "f2");
+const mk = FD.tails.markov.find(r => r.a === 100);
+dscreen("s3", "Wild data, calm averages", "Law of large numbers · Markov and Chebyshev inequalities", [
+  `Average spend $${FD.tails.mean.toFixed(2)}, SD $${FD.tails.sd.toFixed(2)}: mostly $0, a few $499`,
+  `Markov: P(spend ≥ $100) ≤ ${pct(mk.bound, 1)}; actual ${pct(mk.actual, 2)}`,
+  "The running average settles to μ; its error band shrinks like 1/√n"], "f3");
+dscreen("s4", "\"95% sure\" has to be earned", "Confidence intervals and coverage · sample variance (n − 1) · one- vs two-sided tests", [
+  `Coverage of X̄ ± 1.96 S/√n by simulation: n = 200: ${pct(FD.coverage["200"], 0)}, n = 1,000: ${pct(FD.coverage["1000"], 0)}, n = 20,000: ${pct(FD.coverage["20000"], 0)}`,
+  `Women's email: two-sided p = ${wWC.p.toFixed(4)}; one-sided would be ${(wWC.p / 2).toFixed(4)}`,
+  "Choosing the side after seeing the data is p-hacking: we fixed two-sided tests in advance"], "f4");
+const BK = R.foundations.basket;
+dscreen("s5", "Two ways to fit the basket, one is better", "Gamma model: method of moments vs maximum likelihood · parametric vs nonparametric bootstrap", [
+  `Moments: k = ${BK.mom.k.toFixed(2)}, log-lik ${BK.mom.loglik.toFixed(1)}; likelihood: k = ${BK.mle.k.toFixed(2)}, log-lik ${BK.mle.loglik.toFixed(1)}`,
+  `SE of mean basket: formula $${BK.se_formula.toFixed(2)}, nonparametric bootstrap $${BK.se_nonparam.toFixed(2)}, parametric $${BK.se_param.toFixed(2)}`,
+  "The Gamma misses the $29.99 floor and $499 cap, so the nonparametric bootstrap is safer"], "f5");
+const PW = FD.power;
+dscreen("s6", "As precise as possible, and big enough", "Fisher information · Cramér–Rao bound · Type II error and power", [
+  `I(θ) = 1/(θ(1 − θ)); Cramér–Rao SE for men's rate ${FP["Mens E-Mail"].se_mle.toFixed(5)} = posterior SD ${FP["Mens E-Mail"].post_sd.toFixed(5)}`,
+  `80% power needs ${PW.men_vs_control.n80.toLocaleString()} per group (men's vs none), ${PW.men_vs_women.n80.toLocaleString()} (men's vs women's)`,
+  `With ${PW.n_arm.toLocaleString()} per group, power was ≥ ${pct(Math.min(PW.women_vs_control.power, PW.men_vs_women.power), 0)}`], "f6");
+const ML = FD.map_vs_mle.rows, BT = FD.bayes_test_priors;
+dscreen("s7", "Early on, a prior keeps us honest", "MAP vs MLE · posterior ∝ likelihood × prior · Bayesian hypothesis test", [
+  `After ${ML[0].n} customers: MLE ${pct(ML[0].mle, 1)}, MAP ${pct(ML[0].map, 2)}; at the end MLE ${pct(ML[ML.length - 1].mle, 2)}, MAP ${pct(ML[ML.length - 1].map, 2)}`,
+  `P(men's ≠ women's rate | data): ${pct(BT["uniform Beta(1,1)"].men_vs_women, 0)} with a flat prior, ${pct(BT["realistic Beta(1,99)"].men_vs_women, 1)} with a realistic one`,
+  "Model comparison is sensitive to the prior; estimates are not"], "f7");
 
 (async () => {
   await pres.writeFile({ fileName: OUT });

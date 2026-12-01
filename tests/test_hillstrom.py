@@ -64,3 +64,26 @@ def test_type1_error_rate_is_near_alpha(data):
     out = ha.type1_demo(data, np.random.default_rng(0), reps=400)
     assert 0.02 < out["rejection_rate"] < 0.09
     assert np.isclose(out["p_any_false_alarm"][20], 1 - 0.95 ** 20)
+
+
+def test_foundations_probability_model(data):
+    h = data
+    import numpy as np
+    rng = np.random.default_rng(0)
+    f = ha.foundations(h, rng)
+    a = f["arms"]["Mens E-Mail"]
+    # Binomial vs Poisson: theta is tiny so the two SDs nearly agree
+    assert abs(a["sd_binom"] - a["sd_poisson"]) / a["sd_poisson"] < 0.01
+    # multiplication rule: P(buy) = P(visit) P(buy | visit)
+    assert np.isclose(a["p_visit"] * a["p_buy_given_visit"], a["theta"])
+    # Bayes' rule over arms sums to one; men's email has the largest share of buyers
+    assert np.isclose(sum(f["bayes_rule"].values()), 1)
+    assert max(f["bayes_rule"], key=f["bayes_rule"].get) == "Mens E-Mail"
+    # Markov / Chebyshev bounds hold on the real spend data
+    assert all(r["actual"] <= r["bound"] for r in f["tails"]["markov"] + f["tails"]["chebyshev"])
+    # MLE beats MoM on likelihood; Cramér–Rao SE matches the Beta posterior SD closely
+    assert f["basket"]["mle"]["loglik"] >= f["basket"]["mom"]["loglik"]
+    assert abs(a["se_mle"] - a["post_sd"]) / a["se_mle"] < 0.02
+    # power curve is increasing in n
+    c = f["power"]["curve_mc"]
+    assert all(x <= y + 1e-12 for x, y in zip(c, c[1:]))

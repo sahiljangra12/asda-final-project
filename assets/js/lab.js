@@ -9,7 +9,7 @@ const FILES = ["src/asda/__init__.py", "src/asda/stats_tools.py", "src/asda/plot
 const CELLS = [
   { id: "setup", title: "Setup: import our project", explain: "Imports the course method library (<code>stats_tools.py</code>) and both analysis modules, exactly as on a laptop.", code:
 `import numpy as np, pandas as pd, matplotlib.pyplot as plt
-from asda import stats_tools as st          # every method, written from the lecture formulas
+from asda import stats_tools as st          # every method, written from the course formulas
 import hillstrom_analysis as ha, concrete_analysis as ca
 print("numpy", np.__version__, "| pandas", pd.__version__, "| functions:", [f for f in dir(st) if not f.startswith("_")][:8], "...")` },
 
@@ -20,7 +20,7 @@ summary = h.groupby("segment").agg(customers=("spend", "size"), visited=("visit"
 print(summary.round(4))
 print("\\nmax |T| over 10 covariate balance tests:", max(abs(v) for v in ha.randomization_check(h).values()))` },
 
-  { id: "welch", needs: ["email"], title: "L5–L7 · A/B test, p-values and Type I error", explain: "T = (X̄<sub>T</sub> − X̄<sub>C</sub>) / √(S²<sub>T</sub>/n<sub>T</sub> + S²<sub>C</sub>/n<sub>C</sub>) ≈ N(0,1) under H<sub>0</sub> by the CLT. Then A/A tests: split the no-email group at random; every rejection is a Type I error.", code:
+  { id: "welch", needs: ["email"], title: "A/B test, p-values and Type I error", explain: "T = (X̄<sub>T</sub> − X̄<sub>C</sub>) / √(S²<sub>T</sub>/n<sub>T</sub> + S²<sub>C</sub>/n<sub>C</sub>) ≈ N(0,1) under H<sub>0</sub> by the CLT. Then A/A tests: split the no-email group at random; every rejection is a Type I error.", code:
 `C, M, W = (h.loc[h.segment == s, "spend"].to_numpy() for s in ["No E-Mail", "Mens E-Mail", "Womens E-Mail"])
 for name, (a, b) in {"men vs control": (M, C), "women vs control": (W, C), "men vs women (not planned)": (M, W)}.items():
     t = st.welch_t(a, b)
@@ -30,7 +30,7 @@ t1 = ha.type1_demo(h, np.random.default_rng(0), reps=300)    # try reps=2000
 print(f"\\nA/A tests rejected at 5%: {100 * t1['rejection_rate']:.1f}% of {t1['reps']}")
 print("P(at least one false alarm) for k tests:", {k: round(v, 2) for k, v in t1["p_any_false_alarm"].items()})` },
 
-  { id: "boot", needs: ["welch"], title: "L6 · Bootstrap the revenue decomposition", explain: "Each replicate resamples both arms with replacement and recomputes revenue ratio = buyer ratio × basket ratio.", code:
+  { id: "boot", needs: ["welch"], title: "Bootstrap the revenue decomposition", explain: "Each replicate resamples both arms with replacement and recomputes revenue ratio = buyer ratio × basket ratio.", code:
 `B = 2000                                     # try 500 or 5000
 reps = st.bootstrap_two_sample(ha.decomposition_stats, M, C, B=B, rng=7)
 names = ["diff ($)", "revenue ratio", "buyer ratio", "basket ratio"]
@@ -44,7 +44,7 @@ for ax, j in zip(axes, [1, 2, 3]):
     ax.hist(reps[:, j], bins=50, color="#257de0"); ax.axvline(1, color="k", ls="--"); ax.set_title(names[j])
 show(fig)` },
 
-  { id: "bayes", needs: ["welch"], title: "L9–L10 · Beta–Binomial posteriors", explain: "Change the prior (try <code>alpha0=29, beta0=4971</code>, a sceptical prior centred on the control rate) and rerun.", code:
+  { id: "bayes", needs: ["welch"], title: "Beta–Binomial posteriors", explain: "Change the prior (try <code>alpha0=29, beta0=4971</code>, a sceptical prior centred on the control rate) and rerun.", code:
 `alpha0, beta0 = 1, 1
 post = {}
 for seg in ["No E-Mail", "Mens E-Mail", "Womens E-Mail"]:
@@ -63,7 +63,7 @@ for seg, c in [("No E-Mail", "#8c8c8c"), ("Mens E-Mail", "#257de0"), ("Womens E-
     ax.plot(grid * 100, stats.beta.pdf(grid, *post[seg]), color=c, lw=2.2, label=seg)
 ax.set_xlabel("conversion probability (%)"); ax.legend(frameon=False); show(fig)` },
 
-  { id: "logit", needs: ["email"], title: "L18 · Logistic regression: for whom?", explain: "P(buy | x) = 1 / (1 + e<sup>−xᵀβ</sup>), fitted by maximum likelihood with Newton–Raphson; e<sup>β</sup> are odds ratios.", code:
+  { id: "logit", needs: ["email"], title: "Logistic regression: for whom?", explain: "P(buy | x) = 1 / (1 + e<sup>−xᵀβ</sup>), fitted by maximum likelihood with Newton–Raphson; e<sup>β</sup> are odds ratios.", code:
 `names, X = ha.logistic_design(h)
 fit = st.logistic_fit(X, h.conversion.to_numpy(float))
 print(f"converged in {fit['iterations']} Newton steps, log-likelihood {fit['loglik']:.1f}\\n")
@@ -76,7 +76,29 @@ for arm in ["No E-Mail", "Mens E-Mail", "Womens E-Mail"]:
     d["segment"] = arm
     print(f"men's-only buyers, {arm:14s}: {100 * st.logistic_predict(ha.logistic_design(d)[1], fit['beta']).mean():.2f}%")` },
 
-  { id: "concrete", needs: ["setup"], title: "Mission 02 · L20 · Fit the nonlinear law", explain: "log f = log A − k·w/b + δ<sub>s</sub>s + δ<sub>a</sub>a + β<sub>sp</sub>sp + log(t/(c+t)), c = e<sup>γ₀+γ<sub>s</sub>s+γ<sub>a</sub>a</sup>, by Levenberg–Marquardt.", code:
+  { id: "found", needs: ["email"], title: "Deep dive: probability, estimation and power", explain: "Binomial vs Poisson for the buyer count, Bayes' rule on the funnel, Markov's bound, method of moments vs maximum likelihood for basket size, the Cramér–Rao limit, power and a Bayesian test. Try a different prior in <code>bayes_test_same_vs_different</code>.", code:
+`import numpy as np
+from scipy import stats
+d = h[h.segment == "Mens E-Mail"]; n, k = len(d), int(d.conversion.sum()); th = k / n
+print(f"buyers {k} of {n}: Binomial SD {np.sqrt(n*th*(1-th)):.2f}, Poisson SD {np.sqrt(n*th):.2f}, Geometric mean wait 1/theta = {1/th:.0f}")
+print(f"P(visit) x P(buy | visit) = {d.visit.mean():.4f} x {d.loc[d.visit==1,'conversion'].mean():.4f} = {th:.5f}")
+buyers = h[h.conversion == 1]
+print("P(arm | bought):", (buyers.segment.value_counts(normalize=True)).round(3).to_dict())
+x = h.spend.to_numpy()
+print(f"Markov: P(spend >= 100) <= {st.markov_bound(x.mean(), 100):.4f}; actual {np.mean(x >= 100):.4f}")
+
+b = h.loc[h.spend > 0, "spend"].to_numpy()
+for name, (kk, ss) in {"moments": st.gamma_mom(b), "likelihood": st.gamma_mle(b)}.items():
+    print(f"Gamma by {name:10s}: k = {kk:.3f}, s = {ss:.2f}, log-lik = {st.gamma_loglik(b, kk, ss):.1f}")
+
+print(f"Cramer-Rao SE {np.sqrt(st.cramer_rao_bernoulli(th, n)):.5f}  vs posterior SD {stats.beta(k+1, n-k+1).std():.5f}")
+pc = h.loc[h.segment == "No E-Mail", "conversion"].mean()
+print(f"power at n = 21,306: {st.power_two_proportions(pc, th, 21306):.4f};  n for 80%: {st.n_for_power(pc, th)}")
+w = h[h.segment == "Womens E-Mail"]
+for a_, b_ in [(1, 1), (1, 99)]:
+    r = st.bayes_test_same_vs_different(k, n, int(w.conversion.sum()), len(w), a=a_, b=b_)
+    print(f"prior Beta({a_},{b_}): P(men's and women's rates differ | data) = {r['p_diff']:.3f}")` },
+  { id: "concrete", needs: ["setup"], title: "Fit the nonlinear law", explain: "log f = log A − k·w/b + δ<sub>s</sub>s + δ<sub>a</sub>a + β<sub>sp</sub>sp + log(t/(c+t)), c = e<sup>γ₀+γ<sub>s</sub>s+γ<sub>a</sub>a</sup>, by Levenberg–Marquardt.", code:
 `d = ca.load()                                  # 1,030 tests, 427 mixtures
 rng = np.random.default_rng(ca.SEED)
 train, test = ca.split_by_mixture(d, rng)      # whole recipes held out
@@ -88,7 +110,7 @@ print(f"\\nR^2 = {1 - law['rss'] / ((y - y.mean())**2).sum():.3f} | iterations {
 print(f"each +0.1 w/b costs {100 * (1 - np.exp(-0.1 * law['theta'][1])):.0f}% of strength")
 print("days to half strength: cement", round(np.exp(law["theta"][5]), 1), "| 30% slag", round(np.exp(law["theta"][5] + .3 * law["theta"][6]), 1))` },
 
-  { id: "gam", needs: ["concrete"], title: "L21 · Splines and an additive model", explain: "Each input gets a penalized cubic B-spline; λ chosen by grouped CV (L14). Compare the free water/binder curve with the law's straight line.", code:
+  { id: "gam", needs: ["concrete"], title: "Splines and an additive model", explain: "Each input gets a penalized cubic B-spline; λ chosen by grouped CV. Compare the free water/binder curve with the law's straight line.", code:
 `folds = st.kfold_indices(len(train), K=10, rng=rng, groups=train.mix.to_numpy())
 for lam in [0.1, 1, 10, 100, 1000]:
     cv, se = ca.cv_errors(train, folds, lambda tr: ca.fit_gam(tr, lam), ca.predict_gam)
@@ -102,13 +124,13 @@ ax.plot(x, s - s.mean(), lw=3, label="spline (free shape)")
 ax.plot(x, -law["theta"][1] * (x - x.mean()), "--", lw=2, label="nonlinear law")
 ax.set_xlabel("water / binder"); ax.set_ylabel("effect on log strength"); ax.legend(frameon=False); show(fig)` },
 
-  { id: "reg", needs: ["gam"], title: "L14–L16 · Held-out exam and the lasso", explain: "Typical % miss on the locked-away recipes, then the lasso path: which input enters first as λ falls?", code:
+  { id: "reg", needs: ["gam"], title: "Held-out exam and the lasso", explain: "Typical % miss on the locked-away recipes, then the lasso path: which input enters first as λ falls?", code:
 `yt = test.y.to_numpy()
 mape = lambda pred: 100 * np.mean(np.abs(np.expm1(pred - yt)))
 lin = st.ols(st.add_intercept(ca.linear_X(train)), train.y.to_numpy())
-print(f"linear w/b + age (L12): {mape(st.add_intercept(ca.linear_X(test)) @ lin['beta']):.1f}%")
-print(f"nonlinear law (L20)   : {mape(ca.predict_law(law, test)):.1f}%")
-print(f"spline model (L21)    : {mape(ca.predict_gam(g, test)):.1f}%")
+print(f"linear w/b + age: {mape(st.add_intercept(ca.linear_X(test)) @ lin['beta']):.1f}%")
+print(f"nonlinear law   : {mape(ca.predict_law(law, test)):.1f}%")
+print(f"spline model    : {mape(ca.predict_gam(g, test)):.1f}%")
 
 Xm, names = ca.mixed_X(train)
 Z, *_ = st.standardize(Xm)
@@ -118,7 +140,7 @@ for lam in np.geomspace(600, 1, 40):
     first += [nm for nm, b in zip(names, beta) if abs(b) > 1e-10 and nm not in first]
 print("\\nlasso: order of entry ->", first[:6])` },
 
-  { id: "tests", needs: ["setup"], title: "Run all the unit tests", explain: "Our methods checked against SciPy / scikit-learn and against properties from lecture (trace H = p + 1, ridge → OLS as λ → 0, sequential Bayes = batch Bayes, logistic score = 0 at the MLE, GAM → straight line as λ → ∞…).", code:
+  { id: "tests", needs: ["setup"], title: "Run all the unit tests", explain: "Our methods checked against SciPy / scikit-learn and against known theoretical properties (trace H = p + 1, ridge → OLS as λ → 0, sequential Bayes = batch Bayes, logistic score = 0 at the MLE, GAM → straight line as λ → ∞…).", code:
 `import micropip, pyodide_js
 await pyodide_js.loadPackage("scikit-learn")
 await micropip.install("pytest")
@@ -191,4 +213,4 @@ async function runCell(id, chained) {
 }
 $("#bootBtn").addEventListener("click", () => boot().catch(() => {}));
 $("#runAll").addEventListener("click", async () => { for (const c of CELLS) { if (c.id === "scratch") continue; await runCell(c.id); } });
-if (location.hash && ["#email", "#concrete"].includes(location.hash)) { const el = $("#cell-" + location.hash.slice(1)); if (el) setTimeout(() => el.scrollIntoView(), 300); }
+if (location.hash && ["#email", "#concrete", "#found"].includes(location.hash)) { const el = $("#cell-" + location.hash.slice(1)); if (el) setTimeout(() => el.scrollIntoView(), 300); }

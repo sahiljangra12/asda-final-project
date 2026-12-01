@@ -25,5 +25,9 @@ async def main():
         await el("#s6 .split > div:nth-child(2)", "s6")
         await el("#s7 .split > div:nth-child(2)", "s7")
         await el("#s8 .trust", "s8")
+        # deep-dive page
+        await pg.goto("http://localhost:8765/foundations.html", wait_until="load"); await pg.wait_for_timeout(2500)
+        for i in range(1, 8):
+            await el(f"#s{i} .split > div:nth-child(2)", f"f{i}", None, 1200)
         await b.close()
 asyncio.run(main())

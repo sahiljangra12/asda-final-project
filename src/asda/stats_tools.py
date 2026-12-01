@@ -1,28 +1,33 @@
-"""Statistical tools for the ASDA final project, written from the lecture notes.
+"""Statistical tools for the ASDA final project, written from first principles.
 
-Each function implements one method from EN.553.413/613 (Fall 2026 syllabus)
-and uses the lecture notation. Library routines (scipy, scikit-learn) are used
-only in the unit tests, to check that these hand-written versions agree.
+Each function implements one method from EN.553.413/613 and uses the course
+notation. Library routines (scipy, scikit-learn) are used only in the unit
+tests, to check that these hand-written versions agree.
 
-Lecture map (syllabus numbering)
---------------------------------
-welch_t              L6        two-sample test statistic and p-value (unequal variances)
-bootstrap_two_sample L6        nonparametric bootstrap
-percentile_ci        L6        bootstrap percentile confidence interval
-beta_posterior       L9-L10    Beta prior + Binomial likelihood -> Beta posterior (conjugacy)
-prob_greater         L5, L10   Monte Carlo estimate of P(theta_A > theta_B | data)
-logistic_fit         L18       logistic regression by maximum likelihood (Newton-Raphson, L8)
-add_intercept, ols   L11-L12   least squares in matrix form, beta_hat = (X^T X)^{-1} X^T y
-hat_diag             L13       leverage h_ii = H_ii, H = X (X^T X)^{-1} X^T
-cooks_distance       L13       influence of one observation (outliers)
-condition_number     L13       collinearity: kappa(X^T X) = lambda_max / lambda_min
-kfold_indices        L14       K-fold cross-validation folds (optionally grouped)
-gaussian_ic          L15       AIC / BIC for Gaussian models
-standardize, ridge   L16       ridge regression, closed form
-lasso                L16       lasso by coordinate descent (soft thresholding)
-nls_fit              L20       nonlinear least squares (Gauss-Newton / Levenberg-Marquardt)
-bspline_basis        L21       cubic B-spline basis expansion
-gam_fit              L21       additive model of penalized splines (smoothing)
+Map of the module
+-----------------
+Probability and estimation
+  markov_bound, chebyshev_bound      tail bounds from the mean / SD only
+  bernoulli_fisher_info              I(theta) = 1 / (theta (1 - theta))
+  cramer_rao_bernoulli               Var(theta_hat) >= theta (1 - theta) / n
+  gamma_mom, gamma_mle, gamma_loglik method of moments vs maximum likelihood (Gamma model)
+  parametric_bootstrap               resample from the fitted model
+Testing
+  welch_t                            two-sample test statistic and p-value (unequal variances)
+  power_two_proportions, n_for_power Type II error, power and sample size
+  bootstrap_two_sample, percentile_ci nonparametric bootstrap and percentile interval
+Bayesian inference
+  beta_posterior, beta_summary, beta_map   Beta prior + Binomial likelihood -> Beta posterior
+  prob_greater                       Monte Carlo estimate of P(theta_A > theta_B | data)
+  log_marginal_beta_binomial, bayes_test_same_vs_different   Bayesian hypothesis test
+Regression
+  logistic_fit, logistic_predict     logistic regression by maximum likelihood (Newton-Raphson)
+  add_intercept, ols                 least squares, beta_hat = (X^T X)^{-1} X^T y
+  hat_diag, cooks_distance, condition_number   leverage, influence, collinearity
+  kfold_indices, gaussian_ic         K-fold cross-validation (optionally grouped), AIC / BIC
+  standardize, ridge, lasso          penalized regression (closed form; coordinate descent)
+  nls_fit                            nonlinear least squares (Levenberg-Marquardt)
+  bspline_basis, diff_penalty, gam_fit   penalized splines and additive models
 """
 from __future__ import annotations
 
@@ -30,7 +35,7 @@ import numpy as np
 from scipy import stats
 
 # ---------------------------------------------------------------------------
-# L6: hypothesis testing
+# hypothesis testing
 # ---------------------------------------------------------------------------
 
 def welch_t(x_t, x_c):
@@ -47,7 +52,7 @@ def welch_t(x_t, x_c):
     x_t = np.asarray(x_t, dtype=float)
     x_c = np.asarray(x_c, dtype=float)
     n_t, n_c = len(x_t), len(x_c)
-    s2_t, s2_c = x_t.var(ddof=1), x_c.var(ddof=1)      # unbiased sample variance (L4)
+    s2_t, s2_c = x_t.var(ddof=1), x_c.var(ddof=1)      # unbiased sample variance
     diff = x_t.mean() - x_c.mean()
     se = np.sqrt(s2_t / n_t + s2_c / n_c)
     t_w = diff / se
@@ -60,7 +65,7 @@ def welch_t(x_t, x_c):
 
 
 # ---------------------------------------------------------------------------
-# L6: nonparametric bootstrap
+# nonparametric bootstrap
 # ---------------------------------------------------------------------------
 
 def bootstrap_two_sample(stat_fn, x_t, x_c, B=5000, rng=None, chunk=250):
@@ -95,7 +100,7 @@ def percentile_ci(reps, level=0.95):
     return float(lo), float(hi)
 
 # ---------------------------------------------------------------------------
-# L9-L10: Bayesian updating, Beta-Binomial conjugacy
+# Bayesian updating, Beta-Binomial conjugacy
 # ---------------------------------------------------------------------------
 
 def beta_posterior(h, n, alpha0=1.0, beta0=1.0):
@@ -130,7 +135,7 @@ def prob_greater(post_a, post_b, M=200_000, rng=None):
     return float(np.mean(ta > tb)), ta - tb
 
 # ---------------------------------------------------------------------------
-# L11-L13: linear regression and diagnostics
+# linear regression and diagnostics
 # ---------------------------------------------------------------------------
 
 def add_intercept(X):
@@ -145,7 +150,7 @@ def ols(X, y):
 
     beta_hat = (X^T X)^{-1} X^T y, computed by solving the normal equations.
     sigma2_hat = RSS / (n - p - 1)       (unbiased; p+1 = number of columns)
-    Var(beta_hat | X) = sigma^2 (X^T X)^{-1}   (L12, homoscedastic case)
+    Var(beta_hat | X) = sigma^2 (X^T X)^{-1}   (homoscedastic case)
     """
     X = np.asarray(X, dtype=float)
     y = np.asarray(y, dtype=float)
@@ -180,7 +185,7 @@ def hat_diag(X):
 def cooks_distance(resid, h, sigma2, q):
     """Cook's distance D_i = e_i^2 h_ii / (q sigma2 (1 - h_ii)^2).
 
-    Combines a large residual (outlier) with high leverage, the L13
+    Combines a large residual (outlier) with high leverage, the
     notion of influence.
     """
     return resid ** 2 * h / (q * sigma2 * (1 - h) ** 2)
@@ -192,7 +197,7 @@ def condition_number(X):
     return float(ev.max() / ev.min())
 
 # ---------------------------------------------------------------------------
-# L15: information criteria
+# information criteria
 # ---------------------------------------------------------------------------
 
 def gaussian_ic(rss, n, k):
@@ -207,7 +212,7 @@ def gaussian_ic(rss, n, k):
     return {"m2ll": m2ll, "aic": m2ll + 2 * k, "bic": m2ll + k * np.log(n)}
 
 # ---------------------------------------------------------------------------
-# L14: K-fold cross-validation
+# K-fold cross-validation
 # ---------------------------------------------------------------------------
 
 def kfold_indices(n, K=10, rng=None, groups=None):
@@ -229,7 +234,7 @@ def kfold_indices(n, K=10, rng=None, groups=None):
 
 
 def standardize(X_train, X_other=None):
-    """Center and scale columns with the TRAINING mean and SD (L16)."""
+    """Center and scale columns with the TRAINING mean and SD."""
     mu = X_train.mean(axis=0)
     sd = X_train.std(axis=0, ddof=0)
     sd[sd == 0] = 1.0
@@ -239,7 +244,7 @@ def standardize(X_train, X_other=None):
     return Z, (X_other - mu) / sd, mu, sd
 
 # ---------------------------------------------------------------------------
-# L16: ridge and lasso
+# ridge and lasso
 # ---------------------------------------------------------------------------
 
 def ridge(Z, y, lam):
@@ -248,7 +253,7 @@ def ridge(Z, y, lam):
     (beta0_hat, beta_hat) = argmin ||y - beta0 1 - Z beta||_2^2 + lam ||beta||_2^2.
     With centred y and centred Z this is beta_hat = (Z^T Z + lam I)^{-1} Z^T y
     and beta0_hat = ybar - zbar^T beta_hat.
-    Bayesian view (L16): MAP under beta_j ~ N(0, tau^2), lam = sigma^2 / tau^2.
+    Bayesian view: MAP under beta_j ~ N(0, tau^2), lam = sigma^2 / tau^2.
     """
     Z = np.asarray(Z, float)
     y = np.asarray(y, float)
@@ -268,7 +273,7 @@ def lasso(Z, y, lam, beta_init=None, tol=1e-10, max_iter=20_000):
     """Lasso by cyclic coordinate descent, unpenalised intercept.
 
     (beta0_hat, beta_hat) = argmin ||y - beta0 1 - Z beta||_2^2 + lam ||beta||_1.
-    Bayesian view (L16): MAP under Laplace(0, b) priors, lam = 2 sigma^2 / b.
+    Bayesian view: MAP under Laplace(0, b) priors, lam = 2 sigma^2 / b.
 
     Coordinate update: with partial residual r_j = y_c - sum_{k != j} z_k beta_k,
         beta_j <- S(z_j^T r_j, lam / 2) / (z_j^T z_j).
@@ -306,14 +311,14 @@ def lasso(Z, y, lam, beta_init=None, tol=1e-10, max_iter=20_000):
 
 
 # ---------------------------------------------------------------------------
-# L18: logistic regression (maximum likelihood, L8)
+# logistic regression (maximum likelihood)
 # ---------------------------------------------------------------------------
 
 def logistic_fit(X, y, max_iter=100, tol=1e-10):
     """Logistic regression P(Y=1 | x) = 1 / (1 + exp(-x^T beta)), X includes the 1s column.
 
     Log-likelihood l(beta) = sum_i [y_i x_i^T beta - log(1 + exp(x_i^T beta))].
-    Newton-Raphson (L8): beta <- beta + (X^T W X)^{-1} X^T (y - p),
+    Newton-Raphson: beta <- beta + (X^T W X)^{-1} X^T (y - p),
     W = diag(p_i (1 - p_i)). At the MLE, the inverse Fisher information
     (X^T W X)^{-1} estimates Var(beta_hat), giving standard errors.
     """
@@ -343,13 +348,13 @@ def logistic_predict(X, beta):
     return 1 / (1 + np.exp(-(np.asarray(X, float) @ beta)))
 
 # ---------------------------------------------------------------------------
-# L20: parametric nonlinear regression, Y = f(X; theta) + eps
+# parametric nonlinear regression, Y = f(X; theta) + eps
 # ---------------------------------------------------------------------------
 
 def nls_fit(f, jac, theta0, X, y, max_iter=200, tol=1e-10):
     """Nonlinear least squares: minimise RSS(theta) = sum_i (y_i - f(x_i; theta))^2.
 
-    Under Gaussian noise this is the MLE (L20). Levenberg-Marquardt steps:
+    Under Gaussian noise this is the MLE. Levenberg-Marquardt steps:
         (J^T J + mu diag(J^T J)) delta = J^T r,   r = y - f(X; theta),  J = df/dtheta,
     with mu decreased after a successful step and increased otherwise
     (mu -> 0 is Gauss-Newton). Standard errors from sigma2 (J^T J)^{-1} at the optimum,
@@ -388,7 +393,7 @@ def nls_fit(f, jac, theta0, X, y, max_iter=200, tol=1e-10):
             "sigma2": sigma2, "fitted": y - r, "resid": r, "n": n, "k": k, "iterations": it + 1}
 
 # ---------------------------------------------------------------------------
-# L21: flexible regression, splines and additive models
+# flexible regression, splines and additive models
 # ---------------------------------------------------------------------------
 
 def bspline_basis(x, lo, hi, n_inner=8, degree=3):
@@ -472,3 +477,111 @@ def gam_term(fit, j, B):
     o = 1 + sum(fit["sizes"][:j])
     k = fit["sizes"][j]
     return (B - fit["means"][j]) @ fit["beta"][o:o + k]
+
+
+# ---------------------------------------------------------------------------
+# Probability bounds, estimation and testing foundations
+# ---------------------------------------------------------------------------
+
+def markov_bound(mean, a):
+    """Markov's inequality for X >= 0:  P(X >= a) <= E[X] / a."""
+    return min(1.0, mean / a)
+
+
+def chebyshev_bound(sd, k_sd):
+    """Chebyshev's inequality:  P(|X - mu| >= k sigma) <= 1 / k^2."""
+    return min(1.0, 1.0 / k_sd ** 2)
+
+
+def bernoulli_fisher_info(theta):
+    """Fisher information of one Bernoulli(theta) observation: I(theta) = 1 / (theta (1 - theta))."""
+    return 1.0 / (theta * (1.0 - theta))
+
+
+def cramer_rao_bernoulli(theta, n):
+    """Cramér–Rao lower bound for an unbiased estimator of theta from n Bernoulli trials:
+    Var(theta_hat) >= 1 / (n I(theta)) = theta (1 - theta) / n. The MLE h/n attains it."""
+    return 1.0 / (n * bernoulli_fisher_info(theta))
+
+
+def gamma_mom(x):
+    """Method of moments for Gamma(shape k, scale s): E[X] = k s, Var(X) = k s^2,
+    so k = xbar^2 / S^2 and s = S^2 / xbar (S^2 with denominator n)."""
+    x = np.asarray(x, float)
+    m, v = x.mean(), x.var()
+    return m * m / v, v / m
+
+
+def gamma_mle(x, tol=1e-12, max_iter=200):
+    """Maximum likelihood for Gamma(k, s). Setting the score to zero gives s = xbar / k and
+    log k - psi(k) = log xbar - mean(log x); solved for k by Newton's method."""
+    from scipy.special import digamma, polygamma
+    x = np.asarray(x, float)
+    c = np.log(x.mean()) - np.log(x).mean()
+    k = (3 - c + np.sqrt((c - 3) ** 2 + 24 * c)) / (12 * c)          # standard starting value
+    for _ in range(max_iter):
+        f = np.log(k) - digamma(k) - c
+        fp = 1 / k - polygamma(1, k)
+        step = f / fp
+        k -= step
+        if abs(step) < tol * k:
+            break
+    return k, x.mean() / k
+
+
+def gamma_loglik(x, k, s):
+    from scipy.special import gammaln
+    x = np.asarray(x, float)
+    return float(np.sum((k - 1) * np.log(x) - x / s - gammaln(k) - k * np.log(s)))
+
+
+def parametric_bootstrap(sampler, estimator, B=2000, rng=None):
+    """Parametric bootstrap: draw B synthetic datasets from the FITTED model (sampler(rng)),
+    re-estimate on each, and return the B estimates (their SD is the bootstrap SE)."""
+    rng = np.random.default_rng(rng)
+    return np.array([estimator(sampler(rng)) for _ in range(B)])
+
+
+def power_two_proportions(p_c, p_t, n_per_arm, alpha=0.05):
+    """Approximate power of a two-sided z-test of H0: p_T = p_C with n customers per arm.
+    Under H1 the difference of sample proportions is approximately normal (CLT) with
+    SE = sqrt(p_T(1-p_T)/n + p_C(1-p_C)/n). Power = 1 - beta, where beta = P(Type II error)."""
+    from scipy.stats import norm
+    z = norm.ppf(1 - alpha / 2)
+    se = np.sqrt((p_t * (1 - p_t) + p_c * (1 - p_c)) / n_per_arm)
+    d = abs(p_t - p_c) / se
+    return float(norm.cdf(d - z) + norm.cdf(-d - z))
+
+
+def n_for_power(p_c, p_t, power=0.8, alpha=0.05):
+    """Smallest n per arm giving at least the requested power (normal approximation)."""
+    from scipy.stats import norm
+    z_a, z_b = norm.ppf(1 - alpha / 2), norm.ppf(power)
+    var = p_t * (1 - p_t) + p_c * (1 - p_c)
+    return int(np.ceil((z_a + z_b) ** 2 * var / (p_t - p_c) ** 2))
+
+
+def log_marginal_beta_binomial(h, n, a=1.0, b=1.0):
+    """log p(x | model) for a sequence with h successes in n Bernoulli trials and theta ~ Beta(a, b):
+    p(x) = integral theta^h (1-theta)^(n-h) p(theta) dtheta = B(a + h, b + n - h) / B(a, b)."""
+    from scipy.special import betaln
+    return float(betaln(a + h, b + n - h) - betaln(a, b))
+
+
+def bayes_test_same_vs_different(h1, n1, h2, n2, a=1.0, b=1.0, prior_same=0.5):
+    """Bayesian hypothesis test between two competing models, using Bayes' rule on the models:
+        H_same: both groups share one theta ~ Beta(a, b)
+        H_diff: each group has its own theta_j ~ Beta(a, b)
+    P(H_diff | x) = p(x | H_diff) P(H_diff) / sum_H p(x | H) P(H). Returns the posterior
+    probabilities and the Bayes factor BF = p(x | H_diff) / p(x | H_same)."""
+    log_same = log_marginal_beta_binomial(h1 + h2, n1 + n2, a, b)
+    log_diff = log_marginal_beta_binomial(h1, n1, a, b) + log_marginal_beta_binomial(h2, n2, a, b)
+    log_bf = log_diff - log_same
+    odds = np.exp(log_bf) * (1 - prior_same) / prior_same
+    p_diff = odds / (1 + odds)
+    return {"log_bf": float(log_bf), "bf": float(np.exp(log_bf)), "p_diff": float(p_diff), "p_same": float(1 - p_diff)}
+
+
+def beta_map(alpha, beta):
+    """Posterior mode (MAP) of Beta(alpha, beta), alpha, beta > 1: (alpha - 1) / (alpha + beta - 2)."""
+    return (alpha - 1) / (alpha + beta - 2)

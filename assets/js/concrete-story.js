@@ -155,8 +155,8 @@ const pm = (v, s, d = 2) => `${fmt(v, d)} ± ${fmt(s, d)}`;
     const law8 = C.find(c => /binder, 8/.test(c.label)), gam = C.find(c => /GAM/.test(c.label)), box = C.filter(c => /44-term/.test(c.label));
     $("#eLaw").textContent = m(law8); $("#eGam").textContent = m(gam); $("#eBox").textContent = box.map(m).join(" to ");
     $("#aicL").textContent = fmt(L.aic, 0); $("#aicS").textContent = fmt(R.law_simple.aic, 0);
-    const short = { "Linear: water/cement + age (L12)": "Linear, water/cement (1918 original)", "Linear: water/binder + age (L12)": "Linear, water/binder", "Nonlinear law, 3 parameters (L20)": "Nonlinear law, 3 numbers",
-      "Nonlinear law + binder, 8 parameters (L20)": "Nonlinear law + binder, 8 numbers", "Additive splines, GAM (L21)": "Spline model (GAM), ~21 df", "44-term quadratic + ridge (L16)": "44-term black box + ridge", "44-term quadratic + lasso (L16)": "44-term black box + lasso" };
+    const short = { "Linear: water/cement + age": "Linear, water/cement (1918 original)", "Linear: water/binder + age": "Linear, water/binder", "Nonlinear law, 3 parameters": "Nonlinear law, 3 numbers",
+      "Nonlinear law + binder, 8 parameters": "Nonlinear law + binder, 8 numbers", "Additive splines, GAM": "Spline model (GAM), ~21 df", "44-term quadratic + ridge": "44-term black box + ridge", "44-term quadratic + lasso": "44-term black box + lasso" };
     const colr = c => /Nonlinear law \+/.test(c.label) ? COL.women : /GAM/.test(c.label) ? COL.men : /Nonlinear/.test(c.label) ? "#f6a77d" : /44-term/.test(c.label) ? "#b9bec6" : COL.ctrl;
     chart($("#cmpBars"), (W, H) => { const lw = Math.min(270, W * .48), X = scale(0, .32, lw + 12, W - 50), rh = (H - 40) / C.length; let s = "";
       C.forEach((c, k) => { const y = 8 + k * rh, hot = c === law8 || c === gam;

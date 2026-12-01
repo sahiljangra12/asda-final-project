@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mission 01 · Deep dive: the probability under the experiment</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b0c0e'/%3E%3Ccircle cx='10' cy='16' r='3' fill='%238c8c8c'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23257de0'/%3E%3Ccircle cx='22' cy='16' r='3' fill='%23f47230'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/site.css?v=31">
+</head>
+<body>
+<nav class="nav" aria-label="Main">
+  <a class="brand" href="index.html">ASDA <span>Final Project</span></a>
+  <div class="links"><a href="index.html">Home</a><a href="email.html">Email</a><a href="foundations.html" aria-current="page">Deep dive</a><a href="concrete.html">Concrete</a><a href="lab.html">Code Lab</a><a href="methods.html">Methods</a></div>
+  <button class="btn sm present-btn" type="button">Present</button>
+</nav>
+
+<!-- 1 -->
+<section class="chapter slide" id="s1" data-title="Coin flips">
+  <div class="wrap split">
+    <div>
+      <p class="kicker">Mission 01 · Deep dive · the probability model</p>
+      <h2 class="claim">Every customer is a coin flip</h2>
+      <p class="say">Each emailed customer either buys (1) or not (0), with a small chance θ. Add up the coin flips of a whole group and the number of buyers follows a <b>Binomial</b> distribution. Change the group size and watch the shape.</p>
+      <div class="proofs">
+        <div class="proof"><span class="ic">✓</span><span><b>Rare events.</b> θ is about 1%, so the Binomial and the <b>Poisson</b> curve with the same mean are almost the same: SD <b id="sdB">–</b> vs <b id="sdP">–</b>.</span></div>
+        <div class="proof"><span class="ic">✓</span><span><b>Many customers.</b> With thousands of flips the shape becomes a <b>normal bell</b> (the Central Limit Theorem). That is why our tests can use the normal curve.</span></div>
+        <div class="proof"><span class="ic">✓</span><span><b>Waiting for a sale.</b> The number of customers until the first buyer is <b>Geometric</b>, mean 1/θ: one sale every <b id="g1">–</b> men's emails, every <b id="g0">–</b> customers with no email.</span></div>
+      </div>
+      <details class="math"><summary>Show the statistics</summary><div class="body">
+        <p>X<sub>i</sub> ~ Bernoulli(θ) independently; H = ΣX<sub>i</sub> ~ Binomial(n, θ), P(H = h) = C(n, h) θ<sup>h</sup>(1 − θ)<sup>n−h</sup>, E[H] = nθ, Var(H) = nθ(1 − θ).</p>
+        <p>As n → ∞ with nθ = λ fixed, Binomial(n, θ) → Poisson(λ), P(H = h) = e<sup>−λ</sup>λ<sup>h</sup>/h!. For large nθ(1 − θ), H ≈ N(nθ, nθ(1 − θ)).</p>
+        <p>Waiting time W = number of customers up to and including the first buyer: P(W = k) = (1 − θ)<sup>k−1</sup>θ, E[W] = 1/θ. P(no buyer in the first 100) = (1 − θ)<sup>100</sup>: <span id="none100">–</span>.</p>
+        <div id="armTab"></div></div></details>
+    </div>
+    <div>
+      <div class="panel" style="padding:14px 18px"><div class="controls" style="margin:0;gap:10px 18px">
+        <div class="seg" id="segArm1" role="group" aria-label="Email group"></div>
+        <label class="range">Customers emailed <input id="nSl" type="range" min="0" max="100" value="100"><b id="nL">–</b></label></div></div>
+      <div class="fig" style="min-height:min(400px,50vh);margin-top:12px"><svg id="binPlot" aria-label="Distribution of the number of buyers"></svg></div>
+      <p class="note"><span style="color:var(--men)">■</span> Binomial bars · <span style="color:var(--women)">—</span> Poisson · <span style="color:#6a4ce2">- -</span> normal approximation · black line: what actually happened (shown at full size).</p>
+    </div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="chapter slide alt" id="s2" data-title="The funnel">
+  <div class="wrap split">
+    <div>
+      <p class="kicker">Conditional probability · Bayes' rule</p>
+      <h2 class="claim">Open, then buy: the email works at the first step</h2>
+      <p class="say">To buy, a customer first has to visit the site. The chance of buying is the chance of visiting <b>times</b> the chance of buying once there.</p>
+      <div class="proofs">
+        <div class="proof"><span class="ic">✓</span><span>The men's email raises visits from <b id="v0">–</b> to <b id="v1">–</b>. Once on the site, buyers convert at <b id="c0">–</b> vs <b id="c1">–</b>.</span></div>
+        <div class="proof"><span class="ic">✓</span><span><b>Turn it around (Bayes' rule).</b> A third of customers got the men's email, but <b id="bm">–</b> of all buyers did. If buying were independent of the email, every share would be one third.</span></div>
+      </div>
+      <details class="math"><summary>Show the statistics</summary><div class="body">
+        <p>Multiplication rule: P(buy) = P(visit) · P(buy | visit) (no one buys without visiting).</p>
+        <p>Bayes' rule: P(arm | bought) = P(bought | arm) P(arm) / Σ<sub>j</sub> P(bought | arm<sub>j</sub>) P(arm<sub>j</sub>). Independence would mean P(bought | arm) = P(bought) for every arm, so P(arm | bought) = P(arm).</p>
+        <div id="funTab"></div></div></details>
+    </div>
+    <div>
+      <div class="fig" style="min-height:min(300px,36vh)"><svg id="funPlot" aria-label="Visit and purchase rates by group"></svg></div>
+      <div class="fig" style="min-height:min(170px,22vh);margin-top:14px"><svg id="bayesBar" aria-label="Share of customers and share of buyers by group"></svg></div>
+      <p class="note">Top: P(visit) and P(buy | visit) per group. Bottom: who got which email (before) vs who the buyers were (after).</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="chapter slide" id="s3" data-title="Averages settle">
+  <div class="wrap split">
+    <div>
+      <p class="kicker">Law of large numbers · Markov and Chebyshev</p>
+      <h2 class="claim">Wild data, calm averages</h2>
+      <p class="say">99% of customers spent $0 and a few spent $499. Yet the running average of spend settles to one number as customers pile up. Press shuffle: a different order, the same destination.</p>
+      <div class="proofs">
+        <div class="proof"><span class="ic">✓</span><span><b>Guarantees without a model.</b> Knowing only the average ($<span id="mu">–</span>), Markov's inequality says at most <b id="mk">–</b> of customers spent $100 or more. The truth is <b id="mkA">–</b>: the bound holds, but loosely.</span></div>
+      </div>
+      <details class="math"><summary>Show the statistics</summary><div class="body">
+        <p>Law of large numbers: X̄<sub>n</sub> → μ as n grows; Var(X̄<sub>n</sub>) = σ²/n, so the band ±2σ/√n shrinks like 1/√n.</p>
+        <p>Markov (X ≥ 0): P(X ≥ a) ≤ E[X]/a. Chebyshev: P(|X − μ| ≥ kσ) ≤ 1/k². Both use only the mean (and SD), so they hold for any distribution — and are far from tight for this one.</p>
+        <div id="boundTab"></div></div></details>
+    </div>
+    <div>
+      <div class="controls" style="margin:0 0 10px"><button class="btn sm solid" type="button" id="shufBtn">Shuffle customers</button><span class="note">Grey band: μ ± 2σ/√n</span></div>
+      <div class="fig" style="min-height:min(420px,52vh)"><svg id="llnPlot" aria-label="Running average of spend"></svg></div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="chapter slide alt" id="s4" data-title="95% intervals">
+  <div class="wrap split">
+    <div>
+      <p class="kicker">Confidence intervals · one- vs two-sided tests</p>
+      <h2 class="claim">"95% sure" has to be earned</h2>
+      <p class="say">Treat the no-email group as the whole population, survey small samples from it, and draw each sample's 95% interval. Orange intervals miss the truth. With skewed spend, small samples miss far more than 5%.</p>
+      <div class="proofs">
+        <div class="proof"><span class="ic">✓</span><span>Coverage from 800 surveys each: n = 200: <b id="cv200">–</b>, n = 1,000: <b id="cv1k">–</b>, n = 20,000: <b id="cv20k">–</b>. Our groups have 21,000 customers, so the CLT interval is trustworthy.</span></div>
+        <div class="proof"><span class="ic">!</span><span><b>No switching sides.</b> A one-sided test halves the p-value (women's email: <b id="p2">–</b> → <b id="p1">–</b>). Choosing the side after seeing the data is p-hacking, so we fixed two-sided tests in advance.</span></div>
+      </div>
+      <details class="math"><summary>Show the statistics</summary><div class="body">
+        <p>Standardize: Z = (X̄<sub>n</sub> − μ)/(σ/√n) ≈ N(0, 1), P(−1.96 ≤ Z ≤ 1.96) = 2Φ(1.96) − 1 ≈ 0.95, so X̄<sub>n</sub> ± 1.96 S<sub>n</sub>/√n covers μ about 95% of the time, with S<sub>n</sub>² = Σ(X<sub>i</sub> − X̄)²/(n − 1) (unbiased).</p>
+        <p>Interpretation: the procedure covers μ in 95% of repeated samples; a single interval either contains μ or not.</p>
+        <p>Two-sided p = 2[1 − Φ(|z|)]; one-sided p = 1 − Φ(z). With df ≈ 40,000 Student's t and N(0, 1) agree to four decimals.</p></div></details>
+    </div>
+    <div>
+      <div class="panel" style="padding:14px 18px"><div class="controls" style="margin:0;gap:10px 18px">
+        <div class="seg" id="segN" role="group" aria-label="Sample size"></div>
+        <button class="btn sm solid" type="button" id="ciBtn">Run 400 surveys</button><span class="note" id="ciRes"></span></div></div>
+      <div class="fig" style="min-height:min(400px,50vh);margin-top:12px"><svg id="ciPlot" aria-label="Simulated confidence intervals"></svg></div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="chapter slide" id="s5" data-title="Fitting baskets">
+  <div class="wrap split">
+    <div>
+      <p class="kicker">Method of moments · maximum likelihood · bootstrap</p>
+      <h2 class="claim">Two ways to fit the basket, one is better</h2>
+      <p class="say">How much do buyers spend? We fit a Gamma curve to the 578 baskets in two ways: match the average and spread (<b>method of moments</b>), or make the observed baskets as likely as possible (<b>maximum likelihood</b>).</p>
+      <div class="proofs">
+        <div class="proof"><span class="ic">✓</span><span>Maximum likelihood fits better: log-likelihood <b id="llL">–</b> vs <b id="llM">–</b>.</span></div>
+        <div class="proof"><span class="ic">!</span><span><b>Model or no model?</b> The parametric bootstrap (simulate from the fitted Gamma) gives SE <b id="seP">–</b> for the mean basket; resampling the real baskets gives <b id="seN">–</b>. The real data have a $499 cap and a $29.99 floor the Gamma misses, so we trust the nonparametric one.</span></div>
+      </div>
+      <details class="math"><summary>Show the statistics</summary><div class="body">
+        <p>Gamma(k, s): E[X] = ks, Var(X) = ks². Method of moments: k̂ = X̄²/σ̂², ŝ = σ̂²/X̄.</p>
+        <p>MLE: ℓ(k, s) = Σ[(k − 1) log x<sub>i</sub> − x<sub>i</sub>/s − log Γ(k) − k log s]. ∂ℓ/∂s = 0 gives s = X̄/k; then log k − ψ(k) = log X̄ − mean(log x) is solved by Newton's method.</p>
+        <p>Parametric bootstrap: draw B = 4,000 datasets of 578 from Gamma(k̂, ŝ), recompute. Nonparametric: resample the 578 baskets with replacement.</p>
+        <div id="fitTab"></div></div></details>
+    </div>
+    <div>
+      <div class="panel" style="padding:14px 18px"><div class="controls" style="margin:0"><div class="seg" id="segFit" role="group" aria-label="Fit"></div></div></div>
+      <div class="fig" style="min-height:min(400px,50vh);margin-top:12px"><svg id="fitPlot" aria-label="Basket sizes with fitted Gamma curves"></svg></div>
+      <p class="note">Grey: histogram of the 578 basket sizes. Curves: fitted Gamma densities.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="chapter slide alt" id="s6" data-title="Precision & power">
+  <div class="wrap split">
+    <div>
+      <p class="kicker">Fisher information · Cramér–Rao · Type II error</p>
+      <h2 class="claim">How precise can we be, and was the test big enough?</h2>
+      <p class="say">No unbiased method can estimate a buying rate more precisely than the Cramér–Rao limit. Our estimate (buyers ÷ customers) reaches it. Then: how many customers did the store need to have a good chance of spotting each effect?</p>
+      <div class="proofs">
+        <div class="proof"><span class="ic">✓</span><span>Men's email: θ̂ = <b id="thM">–</b>, Cramér–Rao SE <b id="crM">–</b>, Bayesian posterior SD <b id="psM">–</b>. Same answer.</span></div>
+        <div class="proof"><span class="ic">✓</span><span><b>Power.</b> To find men's vs no email with 80% chance needs only <b id="n80a">–</b> customers per group; men's vs women's needs <b id="n80b">–</b>. With 21,306 the chance of missing a real effect (Type II error) was under <b id="t2">–</b>.</span></div>
+      </div>
+      <details class="math"><summary>Show the statistics</summary><div class="body">
+        <p>One Bernoulli observation: log p(x|θ) = x log θ + (1 − x) log(1 − θ); Fisher information I(θ) = −E[∂²/∂θ² log p] = 1/(θ(1 − θ)).</p>
+        <p>Cramér–Rao: Var(θ̃) ≥ 1/(nI(θ)) = θ(1 − θ)/n for any unbiased θ̃. The MLE θ̂ = h/n has exactly this variance (efficient), and θ̂ ≈ N(θ, 1/(nI(θ))).</p>
+        <p>Power of the two-sided z-test: 1 − β = Φ(d − z<sub>α/2</sub>) + Φ(−d − z<sub>α/2</sub>), d = |θ<sub>T</sub> − θ<sub>C</sub>|/√(θ<sub>T</sub>(1−θ<sub>T</sub>)/n + θ<sub>C</sub>(1−θ<sub>C</sub>)/n). Sample size for 80%: n = (z<sub>α/2</sub> + z<sub>0.8</sub>)²[θ<sub>T</sub>(1−θ<sub>T</sub>) + θ<sub>C</sub>(1−θ<sub>C</sub>)]/(θ<sub>T</sub> − θ<sub>C</sub>)².</p>
+        <div id="crTab"></div></div></details>
+    </div>
+    <div>
+      <div class="panel" style="padding:14px 18px"><div class="controls" style="margin:0"><label class="range">Customers per group <input id="pwSl" type="range" min="0" max="100" value="73"><b id="pwL">–</b></label></div></div>
+      <div class="fig" style="min-height:min(400px,50vh);margin-top:12px"><svg id="pwPlot" aria-label="Power against sample size"></svg></div>
+      <p class="note"><span style="color:var(--men)">—</span> men's vs no email · <span style="color:var(--women)">—</span> men's vs women's · dashed: 80% power · dotted: the real experiment.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="chapter slide" id="s7" data-title="MAP & Bayes test">
+  <div class="wrap split">
+    <div>
+      <p class="kicker">MAP vs MLE · Bayesian hypothesis testing</p>
+      <h2 class="claim">Early on, a prior keeps us honest</h2>
+      <p class="say">After 50 men's emails nobody had bought, so the maximum-likelihood rate is 0%. A prior centred on the usual 0.6% (worth 5,000 customers) gives a sensible MAP estimate instead. As data arrive, the data take over.</p>
+      <div class="proofs">
+        <div class="proof"><span class="ic">✓</span><span>At the end: MLE <b id="mleE">–</b>, MAP <b id="mapE">–</b>. Still pulled a little toward the prior.</span></div>
+        <div class="proof"><span class="ic">!</span><span><b>Bayesian test: same rate or different?</b> Men's vs women's: P(different | data) is <b id="bt1">–</b> with a flat prior but <b id="bt2">–</b> with a realistic prior that rates are near 1%. A flat prior spreads belief over impossible rates like 50%, which penalizes the "different" model. Priors matter for model comparison.</span></div>
+      </div>
+      <details class="math"><summary>Show the statistics</summary><div class="body">
+        <p>Posterior ∝ likelihood × prior. Beta(α, β) prior + h buyers out of n → Beta(α + h, β + n − h). MAP = (α + h − 1)/(α + β + n − 2); posterior mean = (α + h)/(α + β + n); MLE = h/n.</p>
+        <p>Bayesian hypothesis test with two models: H<sub>same</sub> (one θ for both groups) vs H<sub>diff</sub> (one θ each). P(H<sub>j</sub> | x) = p(x | H<sub>j</sub>)P(H<sub>j</sub>) / Σ<sub>ℓ</sub> p(x | H<sub>ℓ</sub>)P(H<sub>ℓ</sub>), with marginal likelihood p(x | H) = ∫ p(x | θ)p(θ)dθ = B(α + h, β + n − h)/B(α, β) for each θ. Equal prior odds.</p>
+        <div id="btTab"></div></div></details>
+    </div>
+    <div>
+      <div class="fig" style="min-height:min(420px,52vh)"><svg id="mapPlot" aria-label="MLE, MAP and posterior mean as customers arrive"></svg></div>
+      <p class="note"><span style="color:var(--women)">●</span> MLE h/n · <span style="color:var(--men)">●</span> MAP · grey: no-email rate (prior centre).</p>
+    </div>
+  </div>
+</section>
+
+<!-- 8 -->
+<section class="chapter slide alt" id="s8" data-title="Back to the story">
+  <div class="wrap">
+    <p class="kicker">How it all fits</p>
+    <h2 class="claim">One experiment, the whole toolkit</h2>
+    <div class="grid3" style="margin-top:26px">
+      <div class="panel"><h3>Model the data</h3><p class="small">Bernoulli customers, Binomial / Poisson / Geometric counts, conditional probability and Bayes' rule, Markov and Chebyshev bounds.</p></div>
+      <div class="panel"><h3>Estimate</h3><p class="small">Law of large numbers, method of moments vs maximum likelihood, Fisher information and the Cramér–Rao limit, parametric and nonparametric bootstrap.</p></div>
+      <div class="panel"><h3>Decide</h3><p class="small">95% intervals, two-sided tests fixed in advance, Type I and II errors and power, posteriors, MAP, Bayesian tests, logistic regression.</p></div>
+    </div>
+    <div class="grid3" style="margin-top:18px">
+      <a class="btn sm solid" href="email.html">Back to the main story</a><a class="btn sm" href="lab.html#found">Run it in the Code Lab</a><a class="btn sm" href="methods.html">Methods page</a>
+    </div>
+  </div>
+</section>
+
+<nav class="slidenav" aria-label="Slides"><button type="button" id="prevS" aria-label="Previous">‹</button><span id="slideLab">1 / 8</span><button type="button" id="nextS" aria-label="Next">›</button></nav>
+
+<footer class="site"><div class="wrap"><span>Data: K. Hillstrom, MineThatData E-Mail Analytics Challenge (2008). Charts are computed in your browser; headline numbers come from our Python analysis.</span><a href="https://github.com/sahiljangra12/asda-final-project">Source on GitHub</a></div></footer>
+<script src="assets/js/core.js?v=31"></script>
+<script src="assets/js/foundations.js?v=31"></script>
+<script src="assets/js/talk.js?v=31"></script>
+<script defer src="https://sahiljangra12.github.io/ask/ask.js" data-site="ASDA Final Project" data-claude="on"></script>
+</body>
+</html>

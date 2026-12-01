@@ -7,12 +7,12 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b0c0e'/%3E%3Ccircle cx='10' cy='16' r='3' fill='%238c8c8c'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23257de0'/%3E%3Ccircle cx='22' cy='16' r='3' fill='%23f47230'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/site.css?v=30">
+<link rel="stylesheet" href="assets/css/site.css?v=31">
 </head>
 <body>
 <nav class="nav" aria-label="Main">
   <a class="brand" href="index.html">ASDA <span>Final Project</span></a>
-  <div class="links"><a href="index.html">Home</a><a href="email.html" aria-current="page">Email</a><a href="concrete.html">Concrete</a><a href="lab.html">Code Lab</a><a href="methods.html">Methods</a></div>
+  <div class="links"><a href="index.html">Home</a><a href="email.html" aria-current="page">Email</a><a href="foundations.html">Deep dive</a><a href="concrete.html">Concrete</a><a href="lab.html">Code Lab</a><a href="methods.html">Methods</a></div>
   <button class="btn sm present-btn" type="button">Present</button>
 </nav>
 
@@ -69,10 +69,10 @@
         <div class="proof"><span class="ic">✓</span><span><b>Not luck.</b> If the emails did nothing, a gap as big as the men's email produced would happen by chance about <b id="luck1">–</b>. For the women's email: about <b id="luck2">–</b>.</span></div>
       </div>
       <details class="math"><summary>Show the statistics</summary><div class="body">
-        <p><b>Method: A/B test with a test statistic and p-value (L6, L7).</b> Random assignment (L7) means the groups differ only by the email. We test H<sub>0</sub>: μ<sub>email</sub> = μ<sub>control</sub> with the standardized difference of sample means (unequal spreads allowed):</p>
+        <p><b>Method: A/B test with a test statistic and p-value.</b> Random assignment means the groups differ only by the email. We test H<sub>0</sub>: μ<sub>email</sub> = μ<sub>control</sub> with the standardized difference of sample means (unequal spreads allowed):</p>
         <div class="f">T<sub>W</sub> = (X̄<sub>T</sub> − X̄<sub>C</sub>) / √(S<sub>T</sub>²/n<sub>T</sub> + S<sub>C</sub>²/n<sub>C</sub>)</div>
         <div id="welchMath"></div>
-        <p>By the Central Limit Theorem (L5), T is approximately N(0, 1) under H<sub>0</sub> even though spend is extremely skewed (n ≈ 21,000 per group), so p = 2(1 − Φ(|T|)). The two email-vs-control comparisons were planned before looking at the data.</p></div></details>
+        <p>By the Central Limit Theorem, T is approximately N(0, 1) under H<sub>0</sub> even though spend is extremely skewed (n ≈ 21,000 per group), so p = 2(1 − Φ(|T|)). The two email-vs-control comparisons were planned before looking at the data.</p></div></details>
     </div>
     <div><div class="fig" style="min-height:min(460px,58vh)"><svg id="revBars" aria-label="Revenue per customer by group"></svg></div>
       <p class="note">Bars: average dollars per customer, buyers and non-buyers together. Black lines: 95% confidence intervals, the range the true value very likely lies in.</p></div>
@@ -83,7 +83,7 @@
 <section class="chapter slide alt" id="s4" data-title="No false alarms">
   <div class="wrap split">
     <div>
-      <p class="kicker">Not fooling ourselves · Type I error (L6)</p>
+      <p class="kicker">Not fooling ourselves · Type I error</p>
       <h2 class="claim">Test enough things and something always looks "significant"</h2>
       <p class="say">Try it: the button runs <b>20 fake experiments</b> in which nobody gets an email. We just split the no-email group in two at random. Any "significant" result is a <span class="hlo">false alarm</span>.</p>
       <div class="controls" style="margin-top:18px"><button class="btn solid" id="aaRun" type="button">Run 20 fake experiments</button></div>
@@ -92,8 +92,8 @@
         <div class="proof"><span class="ic">✓</span><span>So we <b>fixed our two questions before looking</b>: each email against no email. Both pass with huge margins. "Men's beats women's on revenue" (p = <b id="pRevMW">–</b>) was not planned, so we do not claim it from this test; Finding 3 answers it properly.</span></div>
       </div>
       <details class="math"><summary>Show the statistics</summary><div class="body">
-        <p><b>Type I error (L6):</b> rejecting H<sub>0</sub> when it is true. At level α = 0.05 this happens 5% of the time by design. In <b id="t1reps">–</b> computer-run fake experiments on our data, <b id="t1rate">–</b> were "significant".</p>
-        <p>With k independent tests, P(at least one false alarm) = 1 − 0.95<sup>k</sup> (complement rule, L1): <span id="t1table"></span>.</p></div></details>
+        <p><b>Type I error:</b> rejecting H<sub>0</sub> when it is true. At level α = 0.05 this happens 5% of the time by design. In <b id="t1reps">–</b> computer-run fake experiments on our data, <b id="t1rate">–</b> were "significant".</p>
+        <p>With k independent tests, P(at least one false alarm) = 1 − 0.95<sup>k</sup> (complement rule): <span id="t1table"></span>.</p></div></details>
     </div>
     <div><div class="fig" style="min-height:min(420px,52vh)"><svg id="aaPlot" aria-label="p-values of fake experiments"></svg></div>
       <p class="note">Each dot is one fake experiment's p-value. Orange dots fall below 0.05: a false alarm at the usual bar. About 1 in 20 lands there even though nothing differs.</p></div>
@@ -116,7 +116,7 @@
         </div>
         <div class="proofs"><div class="proof"><span class="ic">✓</span><span><b>Checked 10,000 times.</b> We rebuilt the experiment from the data 10,000 times by resampling customers. Buyers always rose; the basket stayed near 1× (no change). <span id="shareTxt"></span></span></div></div>
         <details class="math"><summary>Show the statistics</summary><div class="body">
-          <p><b>Method: nonparametric bootstrap (L6).</b> Revenue per customer μ = p · m (share who buy × mean spend per buyer), so μ<sub>T</sub>/μ<sub>C</sub> = (p<sub>T</sub>/p<sub>C</sub>)(m<sub>T</sub>/m<sub>C</sub>).</p>
+          <p><b>Method: nonparametric bootstrap.</b> Revenue per customer μ = p · m (share who buy × mean spend per buyer), so μ<sub>T</sub>/μ<sub>C</sub> = (p<sub>T</sub>/p<sub>C</sub>)(m<sub>T</sub>/m<sub>C</sub>).</p>
           <p>For b = 1…B: draw n<sub>T</sub> customers with replacement from the email group and n<sub>C</sub> from control, then recompute all three ratios. The 95% CI is the 2.5% and 97.5% quantiles of the B replicates. There is no simple formula for the SE of a ratio of ratios; the bootstrap needs none.</p></div></details>
       </div>
       <div>
@@ -139,7 +139,7 @@
       <div class="proofs"><div class="proof"><span class="ic">✓</span><span><b id="pMW">–</b> probability that the men's email turns more customers into buyers than the women's email. This holds even if we start out <b>sceptical</b>, assuming emails do nothing.</span></div></div>
       <div class="controls" style="margin-top:16px"><button class="btn solid" id="play" type="button">▶ Play</button><div class="seg" id="segPrior" role="group" aria-label="Starting belief"></div></div>
       <details class="math"><summary>Show the statistics</summary><div class="body">
-        <p><b>Method: Bayesian inference with a conjugate Beta prior and sequential updating (L9, L10).</b> Each customer buys (1) or not (0) with probability θ.</p>
+        <p><b>Method: Bayesian inference with a conjugate Beta prior and sequential updating.</b> Each customer buys (1) or not (0) with probability θ.</p>
         <div class="f">Prior θ ~ Beta(α₀, β₀) ⇒ after h buyers of n: θ | x ~ Beta(α₀ + h, β₀ + n − h)</div>
         <p>P(θ<sub>men</sub> &gt; θ<sub>women</sub> | data) is estimated by drawing from both posteriors (Monte Carlo) and counting how often one exceeds the other. On revenue the emails could not be separated, but buying is a yes/no outcome, much less noisy than dollars, so it separates them.</p></div></details>
     </div>
@@ -154,7 +154,7 @@
 <section class="chapter slide" id="s7" data-title="Finding 4">
   <div class="wrap split">
     <div>
-      <p class="kicker"><i>Finding 4</i> · for whom? · logistic regression (L18)</p>
+      <p class="kicker"><i>Finding 4</i> · for whom? · logistic regression</p>
       <h2 class="claim">Men's email works on everyone. Women's email doesn't.</h2>
       <p class="say">A logistic regression turns a customer's profile into a <b>chance of buying</b>. Build a customer on the right and watch how much each email raises that chance.</p>
       <div class="proofs">
@@ -162,10 +162,10 @@
         <div class="proof"><span class="ic">✓</span><span><b>Who buys anyway?</b> Recent customers (each extra month since the last order: odds ×<b id="orRec">–</b>), bigger past spenders, and returning rather than new customers.</span></div>
       </div>
       <details class="math"><summary>Show the statistics</summary><div class="body">
-        <p><b>Method: logistic regression (L18), fitted by maximum likelihood (L8).</b> Y<sub>i</sub> = 1 if customer i bought. Model: P(Y<sub>i</sub> = 1 | x<sub>i</sub>) = 1 / (1 + e<sup>−x<sub>i</sub>ᵀβ</sup>), i.e. the log-odds are linear in x. Bernoulli log-likelihood ℓ(β) = Σ [y<sub>i</sub> x<sub>i</sub>ᵀβ − log(1 + e<sup>x<sub>i</sub>ᵀβ</sup>)], maximized by Newton–Raphson; SE from the inverse Fisher information (Xᵀ W X)<sup>−1</sup>.</p>
-        <p>x includes both emails, past purchase group, email × group interactions, new customer, log(1 + past spend), recency and channel. e<sup>β</sup> is an odds ratio. Adding the interactions lowers AIC (L15) from <b id="aic0">–</b> to <b id="aic1">–</b>: a small gain, so we read group differences as suggestive.</p>
+        <p><b>Method: logistic regression, fitted by maximum likelihood.</b> Y<sub>i</sub> = 1 if customer i bought. Model: P(Y<sub>i</sub> = 1 | x<sub>i</sub>) = 1 / (1 + e<sup>−x<sub>i</sub>ᵀβ</sup>), i.e. the log-odds are linear in x. Bernoulli log-likelihood ℓ(β) = Σ [y<sub>i</sub> x<sub>i</sub>ᵀβ − log(1 + e<sup>x<sub>i</sub>ᵀβ</sup>)], maximized by Newton–Raphson; SE from the inverse Fisher information (Xᵀ W X)<sup>−1</sup>.</p>
+        <p>x includes both emails, past purchase group, email × group interactions, new customer, log(1 + past spend), recency and channel. e<sup>β</sup> is an odds ratio. Adding the interactions lowers AIC from <b id="aic0">–</b> to <b id="aic1">–</b>: a small gain, so we read group differences as suggestive.</p>
         <div id="orTab"></div>
-        <p>Group predictions average each customer's own predicted probability with the email switched on or off; intervals by drawing β from N(β̂, (XᵀWX)<sup>−1</sup>) (Monte Carlo, L5).</p></div></details>
+        <p>Group predictions average each customer's own predicted probability with the email switched on or off; intervals by drawing β from N(β̂, (XᵀWX)<sup>−1</sup>) (Monte Carlo).</p></div></details>
     </div>
     <div>
       <div class="panel" style="padding:16px 18px">
@@ -209,9 +209,10 @@
   <div class="wrap">
     <p class="kicker">For the curious and for Q&amp;A</p>
     <h2 class="claim">Everything is checkable</h2>
-    <div class="grid3" style="margin-top:26px">
-      <div class="panel"><h3>Run the real code</h3><p class="small">Our Python, the full dataset and all 41 unit tests run live in your browser.</p><a class="btn sm solid" href="lab.html#email">Open the Code Lab</a></div>
-      <div class="panel"><h3>Methods and Q&amp;A</h3><p class="small">Every concept with its lecture number, board derivation, function and unit test.</p><a class="btn sm" href="methods.html">Methods page</a></div>
+    <div class="grid4" style="margin-top:26px">
+      <div class="panel"><h3>Deep dive</h3><p class="small">The probability under this experiment: Binomial buyers, Bayes' rule, LLN, MLE vs moments, Cramér–Rao, power, MAP.</p><a class="btn sm solid" href="foundations.html">Open the deep dive</a></div>
+      <div class="panel"><h3>Run the real code</h3><p class="small">Our Python, the full dataset and all 50 unit tests run live in your browser.</p><a class="btn sm" href="lab.html#email">Open the Code Lab</a></div>
+      <div class="panel"><h3>Methods and Q&amp;A</h3><p class="small">Every concept with its formula, board derivation, function and unit test.</p><a class="btn sm" href="methods.html">Methods page</a></div>
       <div class="panel"><h3>Next mission</h3><p class="small">A 1918 law for concrete strength: nonlinear regression, splines, ridge and lasso.</p><a class="btn sm" href="concrete.html">Mission 02 · Concrete</a></div>
     </div>
   </div>
@@ -220,9 +221,9 @@
 <nav class="slidenav" aria-label="Slides"><button type="button" id="prevS" aria-label="Previous">‹</button><span id="slideLab">1 / 9</span><button type="button" id="nextS" aria-label="Next">›</button></nav>
 
 <footer class="site"><div class="wrap"><span>Data: K. Hillstrom, MineThatData E-Mail Analytics Challenge (2008). Every chart is computed in your browser from the data.</span><a href="https://github.com/sahiljangra12/asda-final-project">Source on GitHub</a></div></footer>
-<script src="assets/js/core.js?v=30"></script>
-<script src="assets/js/email.js?v=30"></script>
-<script src="assets/js/talk.js?v=30"></script>
+<script src="assets/js/core.js?v=31"></script>
+<script src="assets/js/email.js?v=31"></script>
+<script src="assets/js/talk.js?v=31"></script>
 <script defer src="https://sahiljangra12.github.io/ask/ask.js" data-site="ASDA Final Project" data-claude="on"></script>
 </body>
 </html>

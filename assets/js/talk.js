@@ -52,6 +52,25 @@ const GLOSS = {
   "lasso": "A regression with a budget: it shrinks weak inputs and drops useless ones to exactly zero.",
   "ridge": "A regression that shrinks all inputs a bit to keep them stable; it never drops any.",
   "slag / fly ash": "Leftovers from steel making and coal power stations, used to replace part of the cement.",
+  "Bernoulli": "A single yes/no event with a fixed chance θ, like one customer buying or not.",
+  "Binomial": "The number of yeses in n independent yes/no tries with the same chance. Mean nθ.",
+  "Poisson": "The count of rare events. When θ is tiny and n is huge, the Binomial becomes Poisson.",
+  "Geometric": "How many tries until the first yes. On average 1/θ.",
+  "normal curve": "The bell curve. Sums of many small random pieces end up bell-shaped (Central Limit Theorem).",
+  "conditional probability": "A chance given that something else happened, like P(buy | visited).",
+  "Bayes' rule": "Turns P(A given B) into P(B given A): here, from 'chance of buying given the email' to 'chance a buyer got that email'.",
+  "independent": "Knowing one thing tells you nothing about the other.",
+  "law of large numbers": "Averages of more and more data settle down to the true average.",
+  "Markov / Chebyshev": "Worst-case limits on how often a value can be far out, using only the average (and spread).",
+  "coverage": "How often a '95%' interval really contains the truth when the study is repeated.",
+  "one- vs two-sided": "Testing 'better' only, or 'different in either direction'. Switching after seeing the data is cheating.",
+  "method of moments": "Pick the model numbers so the model's average and spread match the data's.",
+  "Cramér–Rao": "The best precision any fair (unbiased) estimate can reach. Ours reaches it.",
+  "Fisher information": "How much one observation tells us about the unknown number. More information = smaller error.",
+  "power": "The chance a study detects an effect that is really there. 1 − power is the Type II error (a miss).",
+  "Type II error": "A miss: the effect is real but the test does not detect it.",
+  "MAP": "The single most believable value after combining the data with the prior.",
+  "Bayes factor": "How many times better one model explains the data than another.",
   "association": "Two things move together in the data, which is not the same as one causing the other.",
 };
 
@@ -66,7 +85,17 @@ const SCREENS = {
     s6: ["Feipeng Liu", 1, "We start with no opinion and update it as each customer's choice comes in. The men's email ends up ahead, almost certainly.", ["Bayesian", "prior", "posterior", "probability"]],
     s7: ["Shounak", 1, "A model turns a customer's profile into a chance of buying. The men's email raises it for everyone; the women's email does little for men's-wear buyers.", ["logistic regression", "odds ratio", "maximum likelihood"]],
     s8: ["Shounak", .75, "Three different methods agree and our starting belief does not change the answer. Advice: send the men's email.", ["causal", "bootstrap", "prior"]],
-    s9: ["Shounak", .5, "Every number on these screens comes from our code, which runs live, with automatic checks.", ["unit test"]],
+    s9: ["Shounak", .5, "Every number comes from our code, which runs live with automatic checks. The deep dive shows the probability underneath, ready for questions.", ["unit test"]],
+  },
+  foundations: {
+    s1: ["Sahil", 0, "Each customer is a yes/no coin flip with a small chance of buying. Count the buyers in a group and you get a Binomial, which looks like a Poisson for rare events and like a bell curve for big groups.", ["Bernoulli", "Binomial", "Poisson", "Geometric", "normal curve"]],
+    s2: ["Zimo", 0, "To buy you first have to visit. The email gets more people to visit. Flipping it around with Bayes' rule: almost half of all buyers had the men's email.", ["conditional probability", "Bayes' rule", "independent"]],
+    s3: ["Zimo", 0, "Spending is wild (mostly $0, a few $499), but the running average still settles down. Simple worst-case limits hold, but loosely.", ["law of large numbers", "Markov / Chebyshev"]],
+    s4: ["Sreekar", 0, "A '95% interval' only works if the sample is big enough. With small samples of skewed spend it misses too often; with our 21,000 per group it is fine.", ["confidence interval", "coverage", "one- vs two-sided"]],
+    s5: ["Sreekar", 0, "Fitting a curve to basket sizes: maximum likelihood beats matching averages. Resampling the real baskets is safer than trusting the curve.", ["method of moments", "maximum likelihood", "bootstrap"]],
+    s6: ["Feipeng Liu", 0, "Our estimate of the buying rate is as precise as any fair method can be. The store had more than enough customers to detect the effects.", ["Fisher information", "Cramér–Rao", "power", "Type II error"]],
+    s7: ["Shounak", 0, "With little data, a sensible prior stops silly answers like 'nobody will ever buy'. Comparing models the Bayesian way shows the prior matters.", ["prior", "posterior", "MAP", "Bayes factor"]],
+    s8: ["Shounak", 0, "One experiment uses the whole toolkit: model, estimate, decide.", ["probability"]],
   },
   concrete: {
     s1: [null, 0, "We test whether a 100-year-old rule, 'less water makes stronger concrete', written as one equation, still predicts strength today.", ["binder", "water / binder ratio"]],
@@ -83,7 +112,7 @@ const SCREENS = {
   },
 };
 
-const PAGE = /concrete/.test(location.pathname) ? "concrete" : /email/.test(location.pathname) ? "email" : "home";
+const PAGE = /concrete/.test(location.pathname) ? "concrete" : /foundations/.test(location.pathname) ? "foundations" : /email/.test(location.pathname) ? "email" : "home";
 
 /* ---------- word chips with tap/hover definitions ---------- */
 function chip(w) { return `<button type="button" class="gw" data-w="${esc(w)}">${esc(w)}</button>`; }
@@ -118,11 +147,11 @@ if (PAGE !== "home") {
   const tickHud = () => { const on = document.documentElement.classList.contains("present"); hud.classList.toggle("show", on);
     if (on && t0 === null) t0 = performance.now(); if (t0 !== null) { const s = (performance.now() - t0) / 1000; $(".clock", hud).textContent = `${mmss(s)} / ${mmss(TALK_LIMIT)}`; hud.dataset.state = s > TALK_LIMIT - 60 ? "over" : s > TALK_TARGET ? "qa" : ""; }
     const cur = $$("section[id^=s]").find(sct => { const r = sct.getBoundingClientRect(); return r.top < innerHeight * .5 && r.bottom > innerHeight * .5; });
-    const cfg = cur && SCREENS[PAGE][cur.id]; $(".who", hud).textContent = cfg && cfg[0] ? `${cfg[0]} · ~${mmss(cfg[1] * 60)}` : (cur ? cur.dataset.title : ""); };
+    const cfg = cur && SCREENS[PAGE][cur.id]; $(".who", hud).textContent = cfg && cfg[0] ? (cfg[1] ? `${cfg[0]} · ~${mmss(cfg[1] * 60)}` : cfg[0]) : (cur ? cur.dataset.title : ""); };
   setInterval(tickHud, 500); $(".reset", hud).onclick = () => { t0 = performance.now(); };
   if (new URLSearchParams(location.search).has("talk")) {
     const ov = document.createElement("div"); ov.className = "startov";
-    ov.innerHTML = `<div><p class="kicker">Presentation day</p><h2 class="claim" style="font-size:clamp(30px,4vw,52px)">${PAGE === "email" ? "Do marketing emails make money?" : "What makes concrete strong?"}</h2><p class="say" style="margin:14px auto 0">${TEAM.join(" · ")}</p><button class="btn solid" type="button" style="margin-top:26px">Start · full screen</button><p class="note" style="margin-top:14px">→ / space: next screen · ←: back · Esc: leave full screen</p></div>`;
+    ov.innerHTML = `<div><p class="kicker">Presentation day</p><h2 class="claim" style="font-size:clamp(30px,4vw,52px)">${PAGE === "email" ? "Do marketing emails make money?" : PAGE === "foundations" ? "The probability under the experiment" : "What makes concrete strong?"}</h2><p class="say" style="margin:14px auto 0">${TEAM.join(" · ")}</p><button class="btn solid" type="button" style="margin-top:26px">Start · full screen</button><p class="note" style="margin-top:14px">→ / space: next screen · ←: back · Esc: leave full screen</p></div>`;
     document.body.appendChild(ov); $("button", ov).onclick = () => { ov.remove(); $(".present-btn").click(); t0 = performance.now(); scrollTo(0, 0); };
   }
 }
@@ -133,4 +162,4 @@ if (PAGE === "home") { const el = document.getElementById("runshow"); if (el) {
   el.innerHTML = `<tr><th>#</th><th>Screen</th><th>Speaker</th><th>Time</th><th>In simple words</th></tr>` + Object.entries(SCREENS.email).map(([id, [who, m, simple]], i) => { acc += m;
     const title = { s1: "The question", s2: "A fair test", s3: "Both emails made money", s4: "No false alarms", s5: "More buyers, not bigger baskets", s6: "Men's email wins more buyers", s7: "For whom? (logistic)", s8: "Why trust it", s9: "Under the hood" }[id];
     return `<tr><td>${i + 1}</td><td><a href="email.html#${id}">${title}</a></td><td><b>${who}</b></td><td>${mm(m)} <span class="note">(by ${mm(acc)})</span></td><td>${esc(simple)}</td></tr>`; }).join("") +
-    `<tr><td></td><td colspan="2"><b>Questions</b></td><td>~4:00</td><td>Concrete page, technical pages and the Code Lab are ready as backup.</td></tr>`; } }
+    `<tr><td></td><td colspan="2"><b>Questions</b></td><td>~4:00</td><td>Deep dive, Methods page, Code Lab and the concrete page are ready as backup.</td></tr>`; } }

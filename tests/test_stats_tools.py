@@ -3,7 +3,7 @@
 Run from the project root:  python -m pytest -q
 
 Each test either (a) compares a hand-written function with a trusted library
-routine, or (b) checks a property derived in lecture (e.g. trace(H) = p + 1,
+routine, or (b) checks a property derived in class (e.g. trace(H) = p + 1,
 ridge -> OLS as lambda -> 0, lasso is exactly zero for large lambda).
 """
 import numpy as np
@@ -16,7 +16,7 @@ from asda import stats_tools as st
 RNG = np.random.default_rng(413)
 
 
-# ---------------- L6: tests ----------------
+# ---------------- tests ----------------
 def test_welch_matches_scipy():
     x = RNG.normal(1.0, 2.0, 40)
     y = RNG.normal(0.0, 5.0, 25)
@@ -26,14 +26,14 @@ def test_welch_matches_scipy():
     assert ours["p"] == pytest.approx(ref.pvalue, rel=1e-8)
 
 
-def test_welch_lecture_example():
+def test_welch_worked_example():
     # Worked example: summary stats only, so check the formula directly.
     # Xbar_T = 76, S_T = 12, n_T = 25; Xbar_C = 70, S_C = 8, n_C = 25 -> T_W ~ 2.08
     se = np.sqrt(12 ** 2 / 25 + 8 ** 2 / 25)
     assert (76 - 70) / se == pytest.approx(2.08, abs=0.01)
 
 
-# ---------------- L6: bootstrap ----------------
+# ---------------- bootstrap ----------------
 def test_bootstrap_se_matches_analytic_for_mean_difference():
     # For a difference of means, the bootstrap SE should be close to the
     # analytic sqrt(S_T^2/n_T + S_C^2/n_C) (up to the (n-1)/n plug-in factor).
@@ -60,12 +60,12 @@ def test_percentile_ci():
     assert lo == pytest.approx(50.95) and hi == pytest.approx(950.05)
 
 
-# ---------------- L9-L10: Bayes ----------------
+# ---------------- Bayes ----------------
 def test_beta_posterior_update_and_sequential_equivalence():
     # batch update
     a, b = st.beta_posterior(h=7, n=10, alpha0=2, beta0=3)
     assert (a, b) == (9, 6)
-    # sequential update, one flip at a time, gives the same posterior (L10)
+    # sequential update, one flip at a time, gives the same posterior
     flips = [1, 1, 0, 1, 1, 1, 0, 1, 0, 1]
     a_s, b_s = 2.0, 3.0
     for f in flips:
@@ -91,7 +91,7 @@ def test_beta_posterior_rejects_bad_counts():
         st.beta_posterior(5, 3)
 
 
-# ---------------- L11-L13: regression ----------------
+# ---------------- regression ----------------
 def _toy_regression(n=200, p=3):
     X = RNG.normal(size=(n, p))
     beta = np.array([1.5, -2.0, 0.5])[:p]
@@ -127,7 +127,7 @@ def test_condition_number_flags_collinearity():
     assert st.condition_number(bad) > 1e4 * st.condition_number(good)
 
 
-# ---------------- L15: AIC / BIC ----------------
+# ---------------- AIC / BIC ----------------
 def test_gaussian_ic_matches_loglik():
     X, y = _toy_regression()
     fit = st.ols(st.add_intercept(X), y)
@@ -139,7 +139,7 @@ def test_gaussian_ic_matches_loglik():
     assert ic["bic"] - ic["aic"] == pytest.approx((np.log(n) - 2) * (fit["q"] + 1))
 
 
-# ---------------- L14: cross-validation ----------------
+# ---------------- cross-validation ----------------
 def test_kfold_partitions_data():
     folds = st.kfold_indices(103, K=10, rng=0)
     allidx = np.concatenate(folds)
@@ -155,7 +155,7 @@ def test_grouped_kfold_keeps_groups_together():
         assert set(groups[f]).isdisjoint(groups[other])
 
 
-# ---------------- L16: ridge and lasso ----------------
+# ---------------- ridge and lasso ----------------
 def test_ridge_matches_sklearn_and_limits():
     X, y = _toy_regression()
     b0, b = st.ridge(X, y, lam=5.0)
@@ -193,7 +193,7 @@ def test_soft_threshold():
                                [-2, 0, 0, 2])
 
 
-# ---------------- L18: logistic regression ----------------
+# ---------------- logistic regression ----------------
 def test_logistic_matches_sklearn_unpenalized():
     from sklearn.linear_model import LogisticRegression
     rng = np.random.default_rng(1)
@@ -220,7 +220,7 @@ def test_logistic_intercept_only_is_log_odds():
     assert np.isclose(fit["beta"][0], np.log(0.3 / 0.7))
 
 
-# ---------------- L20: nonlinear least squares ----------------
+# ---------------- nonlinear least squares ----------------
 def _expo(X, t):
     return t[0] * np.exp(-t[1] * X)
 
@@ -251,7 +251,7 @@ def test_nls_on_linear_model_equals_ols():
     assert np.allclose(fit["se"], o["se"], rtol=1e-6)
 
 
-# ---------------- L21: splines and additive models ----------------
+# ---------------- splines and additive models ----------------
 def test_bspline_partition_of_unity_and_nonnegative():
     x = np.linspace(-1, 3, 400)
     B = st.bspline_basis(x, -1, 3, n_inner=6)
@@ -278,3 +278,68 @@ def test_gam_small_lambda_fits_curve_and_edf_grows():
     wiggly, smooth = st.gam_fit([B], y, [1e-3]), st.gam_fit([B], y, [10.0])
     assert np.sqrt(wiggly["rss"] / 500) < 0.12
     assert wiggly["edf"] > smooth["edf"] > 2
+
+
+# ---------------- probability bounds and estimation foundations ----------------
+def test_markov_and_chebyshev_bounds_hold_on_simulated_data():
+    rng = np.random.default_rng(10)
+    x = rng.exponential(2.0, 200_000)
+    for a in (2, 5, 10):
+        assert (x >= a).mean() <= st.markov_bound(x.mean(), a) + 1e-3
+    for k in (1.5, 2, 3):
+        assert (np.abs(x - x.mean()) >= k * x.std()).mean() <= st.chebyshev_bound(x.std(), k) + 1e-3
+
+
+def test_cramer_rao_is_attained_by_bernoulli_mle():
+    rng = np.random.default_rng(11)
+    theta, n = 0.01, 5000
+    est = rng.binomial(n, theta, size=20_000) / n
+    assert np.isclose(est.var(), st.cramer_rao_bernoulli(theta, n), rtol=0.05)
+
+
+def test_gamma_mom_and_mle_recover_parameters():
+    rng = np.random.default_rng(12)
+    x = rng.gamma(shape=2.5, scale=40.0, size=20_000)
+    k_m, s_m = st.gamma_mom(x)
+    k_l, s_l = st.gamma_mle(x)
+    assert abs(k_m - 2.5) < 0.1 and abs(k_l - 2.5) < 0.06
+    assert abs(s_l - 40) < 1.5
+    # the MLE maximises the likelihood, so it beats the method of moments on the same data
+    assert st.gamma_loglik(x, k_l, s_l) >= st.gamma_loglik(x, k_m, s_m)
+
+
+def test_gamma_mle_matches_scipy():
+    from scipy import stats
+    rng = np.random.default_rng(13)
+    x = rng.gamma(1.7, 3.0, 3000)
+    k, s = st.gamma_mle(x)
+    ks, _, ss = stats.gamma.fit(x, floc=0)
+    assert np.isclose(k, ks, rtol=1e-4) and np.isclose(s, ss, rtol=1e-4)
+
+
+def test_parametric_bootstrap_se_of_mean_matches_formula():
+    rng = np.random.default_rng(14)
+    reps = st.parametric_bootstrap(lambda r: r.normal(5, 2, 100), np.mean, B=4000, rng=rng)
+    assert np.isclose(reps.std(ddof=1), 2 / np.sqrt(100), rtol=0.05)
+
+
+def test_power_and_sample_size_are_consistent():
+    n = st.n_for_power(0.006, 0.012, power=0.8)
+    assert st.power_two_proportions(0.006, 0.012, n) >= 0.8 > st.power_two_proportions(0.006, 0.012, n // 2)
+    assert np.isclose(st.power_two_proportions(0.01, 0.01, 1000), 0.05, atol=1e-9)   # no effect -> power = alpha
+
+
+def test_beta_binomial_marginal_and_bayes_test():
+    # uniform prior: p(h successes in a fixed sequence of n) = 1 / ((n + 1) * C(n, h))
+    from math import comb, log
+    assert np.isclose(st.log_marginal_beta_binomial(3, 10), -log(11 * comb(10, 3)))
+    same = st.bayes_test_same_vs_different(100, 10_000, 102, 10_000)
+    diff = st.bayes_test_same_vs_different(100, 10_000, 200, 10_000)
+    assert same["p_diff"] < 0.5 < diff["p_diff"]
+    assert np.isclose(same["p_diff"] + same["p_same"], 1)
+
+
+def test_beta_map_between_mle_and_prior_mode():
+    # 3 heads in 3 flips: MLE = 1, MAP with Beta(5, 5) prior is pulled toward 1/2
+    a, b = st.beta_posterior(3, 3, 5, 5)
+    assert 0.5 < st.beta_map(a, b) < 1.0

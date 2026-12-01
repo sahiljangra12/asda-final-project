@@ -75,7 +75,7 @@ code{font-size:14px;overflow-wrap:anywhere}
 </header>
 
 <section><div class="band">
-  <p class="concept">Bayesian Beta&ndash;Binomial updating (L9&ndash;L10)</p>
+  <p class="concept">Bayesian Beta&ndash;Binomial updating</p>
   <h2>Posterior conversion rate of each arm</h2>
   <p>Prior <i>&theta;</i> ~ Beta(<i>&alpha;</i><sub>0</sub>, <i>&beta;</i><sub>0</sub>); after <i>h</i> buyers out of <i>n</i> customers the posterior is Beta(<i>&alpha;</i><sub>0</sub>+<i>h</i>, <i>&beta;</i><sub>0</sub>+<i>n</i>&minus;<i>h</i>). Change the customers, the prior or the amount of data.</p>
   <div class="controls">
@@ -95,7 +95,7 @@ code{font-size:14px;overflow-wrap:anywhere}
 </div></section>
 
 <section><div class="band">
-  <p class="concept">Nonparametric bootstrap (L6)</p>
+  <p class="concept">Nonparametric bootstrap</p>
   <h2>Revenue lift = buyer effect &times; basket effect</h2>
   <p>Revenue per customer is <i>&mu;</i> = <i>p</i> &middot; <i>m</i> (share who buy &times; mean spend per buyer), so <i>&mu;<sub>T</sub></i>/<i>&mu;<sub>C</sub></i> = (<i>p<sub>T</sub></i>/<i>p<sub>C</sub></i>)(<i>m<sub>T</sub></i>/<i>m<sub>C</sub></i>). Each replicate resamples both arms with replacement and recomputes all three ratios.</p>
   <div class="controls">
@@ -117,7 +117,7 @@ code{font-size:14px;overflow-wrap:anywhere}
 </div></section>
 
 <section><div class="band">
-  <p class="concept">A/B test and Type I error (L5&ndash;L7)</p>
+  <p class="concept">A/B test and Type I error</p>
   <h2>Revenue per customer: two planned tests</h2>
   <p>Welch's statistic <i>T<sub>W</sub></i> = (<i>X&#772;<sub>T</sub></i> &minus; <i>X&#772;<sub>C</sub></i>) / &radic;(<i>S<sub>T</sub></i><sup>2</sup>/<i>n<sub>T</sub></i> + <i>S<sub>C</sub></i><sup>2</sup>/<i>n<sub>C</sub></i>). By the CLT it is approximately N(0,1) under H<sub>0</sub>. Each email vs control was planned in advance; men's vs women's was not, so its p-value is treated as weak evidence (every extra test adds Type I error risk).</p>
   <div class="scroll"><table id="welchTab"></table></div>

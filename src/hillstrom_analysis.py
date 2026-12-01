@@ -14,11 +14,11 @@ email, or no email. Over the next two weeks:
 Course concepts used (Fall 2026 syllabus numbering)
 ---------------------------------------------------
   * Randomized experiment / A/B test, test statistic, p-value, Type I error,
-    nonparametric bootstrap CIs                                (L6, L7)
+    nonparametric bootstrap CIs
   * Bayesian inference: Beta prior, Binomial likelihood, conjugate and
-    sequential updating, Monte Carlo P(theta_A > theta_B)      (L9, L10; L5)
+    sequential updating, Monte Carlo P(theta_A > theta_B)
   * Logistic regression fitted by maximum likelihood, odds ratios,
-    predicted probabilities; AIC to compare models              (L18; L8, L15)
+    predicted probabilities; AIC to compare models
 
 Revenue identity used for Q2. For an arm with conversion probability p and
 mean spend per buyer m, mean revenue per customer is mu = p * m. The ratio
@@ -90,13 +90,13 @@ def randomization_check(h):
 
 
 # ---------------------------------------------------------------------------
-# Concept 1: A/B test of mean revenue + Type I error (L6, L7)
+# Concept 1: A/B test of mean revenue + Type I error
 # ---------------------------------------------------------------------------
 def welch_family(h):
     """Two pre-planned comparisons (each email vs no email) plus men's vs women's.
 
-    Test statistic T = (Xbar_A - Xbar_B) / sqrt(S_A^2/n_A + S_B^2/n_B); by the CLT (L5)
-    it is approximately N(0,1) under H0, giving the p-value (L6).
+    Test statistic T = (Xbar_A - Xbar_B) / sqrt(S_A^2/n_A + S_B^2/n_B); by the CLT
+    it is approximately N(0,1) under H0, giving the p-value.
     """
     pairs = [(MENS, CONTROL, True), (WOMENS, CONTROL, True), (MENS, WOMENS, False)]
     rows = []
@@ -108,11 +108,11 @@ def welch_family(h):
 
 
 def type1_demo(h, rng, reps=2000):
-    """A/A tests (L6): split the no-email group in two at random and test for a difference.
+    """A/A tests: split the no-email group in two at random and test for a difference.
 
     Nothing differs, so every rejection is a Type I error; the rejection rate should be
     close to alpha = 0.05. With k independent tests, P(at least one false alarm) = 1 - 0.95^k
-    (complement rule, L1).
+    (complement rule).
     """
     c = h.loc[h.segment == CONTROL, "spend"].to_numpy()
     n = len(c)
@@ -126,7 +126,7 @@ def type1_demo(h, rng, reps=2000):
 
 
 # ---------------------------------------------------------------------------
-# Concept 1 (cont.): nonparametric bootstrap of the revenue decomposition (L6)
+# Concept 1 (cont.): nonparametric bootstrap of the revenue decomposition
 # ---------------------------------------------------------------------------
 def decomposition_stats(t, c):
     """Statistics on bootstrap resamples t (k, n_T) and c (k, n_C) of spend.
@@ -167,7 +167,7 @@ def bootstrap_decomposition(h, rng):
 
 
 # ---------------------------------------------------------------------------
-# Concept 2: Bayesian Beta-Binomial inference (L9, L10)
+# Concept 2: Bayesian Beta-Binomial inference
 # ---------------------------------------------------------------------------
 PRIORS = {"Uniform Beta(1,1)": (1.0, 1.0),
           "Jeffreys Beta(0.5,0.5)": (0.5, 0.5),
@@ -204,7 +204,7 @@ def bayes_prior_sensitivity(h, rng):
 
 
 # ---------------------------------------------------------------------------
-# Concept 3: logistic regression for "for whom" (L18; MLE L8; AIC L15)
+# Concept 3: logistic regression for "for whom"
 # ---------------------------------------------------------------------------
 GROUPS = ["Men's only", "Women's only", "Both"]
 
@@ -247,7 +247,7 @@ def logistic_analysis(h, rng, draws=4000):
              "z": float(b / s_)} for n, b, s_ in zip(names, fit["beta"], fit["se"])]
     # Average predicted P(buy) for each past group if everyone in it got arm a:
     # set the email columns, keep each customer's own features, average (standardization).
-    sims = rng.multivariate_normal(fit["beta"], fit["cov"], size=draws)   # Monte Carlo (L5)
+    sims = rng.multivariate_normal(fit["beta"], fit["cov"], size=draws)   # Monte Carlo
     pred = []
     for g in GROUPS:
         d = h[h.past == g]
@@ -273,7 +273,7 @@ def logistic_analysis(h, rng, draws=4000):
 
 
 def sequential_updating(h, rng, arm=MENS, steps=60):
-    """L10: processing customers one batch at a time gives the same final
+    """processing customers one batch at a time gives the same final
     posterior as all at once. Records P(theta_arm > theta_control) as data arrive."""
     t = rng.permutation(h.loc[h.segment == arm, "conversion"].to_numpy())
     c = rng.permutation(h.loc[h.segment == CONTROL, "conversion"].to_numpy())
@@ -459,6 +459,129 @@ def fig_sequential(seq):
 
 
 # ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# Foundations: the probability model behind the experiment, estimation, testing
+# ---------------------------------------------------------------------------
+def foundations(h, rng):
+    """Everything 'before' the headline tests, computed on the same data.
+
+    * Each customer's purchase is a Bernoulli(theta) trial; buyers per arm ~ Binomial(n, theta),
+      E = n theta, SD = sqrt(n theta (1 - theta)); rare events -> Poisson(n theta); large n -> Gaussian.
+      Customers until the first buyer ~ Geometric(theta), mean 1 / theta.
+    * Multiplication rule and Bayes' rule on the visit -> buy funnel.
+    * Markov and Chebyshev bounds against the real tail of spend; law of large numbers.
+    * Basket size: method of moments vs maximum likelihood for a Gamma model; parametric vs
+      nonparametric bootstrap standard errors.
+    * Conversion MLE: Fisher information, Cramér–Rao bound, asymptotic normal CI vs Beta posterior;
+      MAP vs MLE early in the experiment.
+    * Type II error: power and required sample size.
+    * Bayesian hypothesis test: same conversion rate vs different (Bayes factor).
+    * Coverage of the 95% CI for mean spend, by simulation from the observed data.
+    """
+    from scipy import stats as ss
+    out = {}
+    pr = {}
+    for arm in ps.ARMS:
+        d = h[h.segment == arm]
+        n, k = len(d), int(d.conversion.sum())
+        th = k / n
+        nv = int(d.visit.sum()); kv = int(d.loc[d.visit == 1, "conversion"].sum())
+        pr[arm] = {"n": n, "buyers": k, "theta": th, "mean": n * th, "sd_binom": float(np.sqrt(n * th * (1 - th))),
+                   "sd_poisson": float(np.sqrt(n * th)), "geom_mean": 1 / th,
+                   "p_none_first_100": float((1 - th) ** 100),
+                   "p_visit": nv / n, "p_buy_given_visit": kv / nv,
+                   "se_mle": float(np.sqrt(st.cramer_rao_bernoulli(th, n))),
+                   "ci_lo": th - 1.96 * np.sqrt(th * (1 - th) / n), "ci_hi": th + 1.96 * np.sqrt(th * (1 - th) / n),
+                   "fisher": st.bernoulli_fisher_info(th)}
+        post = st.beta_posterior(k, n, 1, 1)
+        pr[arm]["post_sd"] = float(ss.beta(*post).std())
+        pr[arm]["binom_pmf_at_obs"] = float(ss.binom.pmf(k, n, th))
+        pr[arm]["poisson_pmf_at_obs"] = float(ss.poisson.pmf(k, n * th))
+    out["arms"] = pr
+    tot_buy = sum(pr[a]["buyers"] for a in ps.ARMS)
+    out["bayes_rule"] = {a: pr[a]["buyers"] / tot_buy for a in ps.ARMS}          # P(arm | bought)
+    out["p_arm"] = {a: pr[a]["n"] / len(h) for a in ps.ARMS}
+
+    # Tails of spend (all 64,000 customers, spend >= 0)
+    x = h.spend.to_numpy()
+    mu, sd = float(x.mean()), float(x.std())
+    out["tails"] = {"mean": mu, "sd": sd,
+                    "markov": [{"a": a, "bound": st.markov_bound(mu, a), "actual": float((x >= a).mean())} for a in (10, 50, 100, 250)],
+                    "chebyshev": [{"k": k, "bound": st.chebyshev_bound(sd, k), "actual": float((np.abs(x - mu) >= k * sd).mean())} for k in (2, 3, 5, 10)]}
+    # Law of large numbers: running mean of spend in a random order
+    order = rng.permutation(len(x))
+    cm = np.cumsum(x[order]) / np.arange(1, len(x) + 1)
+    pts = np.unique(np.round(np.geomspace(5, len(x), 80)).astype(int))
+    out["lln"] = {"n": pts.tolist(), "mean": cm[pts - 1].round(4).tolist(), "mu": mu, "sd": sd}
+
+    # Basket: Gamma model by MoM and MLE; bootstrap SEs of the mean basket
+    b = h.loc[h.spend > 0, "spend"].to_numpy()
+    k_m, s_m = st.gamma_mom(b)
+    k_l, s_l = st.gamma_mle(b)
+    nb = len(b)
+    par = st.parametric_bootstrap(lambda r: r.gamma(k_l, s_l, nb), np.mean, B=4000, rng=rng)
+    nonpar = np.array([rng.choice(b, nb).mean() for _ in range(4000)])
+    par_med = st.parametric_bootstrap(lambda r: r.gamma(k_l, s_l, nb), np.median, B=2000, rng=rng)
+    nonpar_med = np.array([np.median(rng.choice(b, nb)) for _ in range(2000)])
+    grid = np.linspace(0, 520, 131)
+    out["basket"] = {"n": nb, "mean": float(b.mean()), "sd": float(b.std(ddof=1)), "median": float(np.median(b)),
+                     "mom": {"k": k_m, "s": s_m, "loglik": st.gamma_loglik(b, k_m, s_m)},
+                     "mle": {"k": k_l, "s": s_l, "loglik": st.gamma_loglik(b, k_l, s_l)},
+                     "se_formula": float(b.std(ddof=1) / np.sqrt(nb)),
+                     "se_param": float(par.std(ddof=1)), "se_nonparam": float(nonpar.std(ddof=1)),
+                     "se_median_param": float(par_med.std(ddof=1)), "se_median_nonparam": float(nonpar_med.std(ddof=1)),
+                     "hist_edges": grid.tolist(), "hist": np.histogram(b, bins=grid, density=True)[0].round(6).tolist(),
+                     "values": np.sort(b).round(2).tolist()}
+
+    # Type II error / power for the conversion comparisons we actually ran
+    pc, pm, pw = pr[CONTROL]["theta"], pr[MENS]["theta"], pr[WOMENS]["theta"]
+    n_arm = pr[CONTROL]["n"]
+    ngrid = np.unique(np.round(np.geomspace(500, 200_000, 60)).astype(int))
+    out["power"] = {"n_arm": n_arm,
+                    "men_vs_control": {"power": st.power_two_proportions(pc, pm, n_arm), "n80": st.n_for_power(pc, pm)},
+                    "women_vs_control": {"power": st.power_two_proportions(pc, pw, n_arm), "n80": st.n_for_power(pc, pw)},
+                    "men_vs_women": {"power": st.power_two_proportions(pw, pm, n_arm), "n80": st.n_for_power(pw, pm)},
+                    "grid": ngrid.tolist(),
+                    "curve_mc": [st.power_two_proportions(pc, pm, int(n)) for n in ngrid],
+                    "curve_mw": [st.power_two_proportions(pw, pm, int(n)) for n in ngrid]}
+
+    # Bayesian hypothesis tests (same vs different conversion rate)
+    pairs = {"men_vs_women": (MENS, WOMENS), "women_vs_control": (WOMENS, CONTROL), "men_vs_control": (MENS, CONTROL)}
+    out["bayes_test_priors"] = {
+        name: {pk: {nm: st.bayes_test_same_vs_different(pr[x]["buyers"], pr[x]["n"], pr[y]["buyers"], pr[y]["n"], a=a_, b=b_)["p_diff"]
+                    for nm, (x, y) in pairs.items()}
+               for pk, (a_, b_) in {"uniform Beta(1,1)": (1, 1), "realistic Beta(1,99)": (1, 99)}.items()}
+        for name in ["p_diff"]}["p_diff"]
+    out["bayes_test"] = {
+        "men_vs_women": st.bayes_test_same_vs_different(pr[MENS]["buyers"], pr[MENS]["n"], pr[WOMENS]["buyers"], pr[WOMENS]["n"]),
+        "women_vs_control": st.bayes_test_same_vs_different(pr[WOMENS]["buyers"], pr[WOMENS]["n"], pr[CONTROL]["buyers"], pr[CONTROL]["n"]),
+        "men_vs_control": st.bayes_test_same_vs_different(pr[MENS]["buyers"], pr[MENS]["n"], pr[CONTROL]["buyers"], pr[CONTROL]["n"])}
+
+    # MAP vs MLE early on: the first customers of the men's arm (random order)
+    m = h.loc[h.segment == MENS, "conversion"].to_numpy()[rng.permutation(pr[MENS]["n"])]
+    a0, b0 = 29.0, 4971.0                 # prior centred on the no-email rate, worth 5,000 customers
+    early = []
+    for n_ in (50, 200, 1000, 5000, 21307):
+        k_ = int(m[:n_].sum())
+        aa, bb = st.beta_posterior(k_, n_, a0, b0)
+        early.append({"n": n_, "k": k_, "mle": k_ / n_, "map": st.beta_map(aa, bb), "post_mean": aa / (aa + bb)})
+    out["map_vs_mle"] = {"prior": [a0, b0], "rows": early}
+
+    # Coverage of the CLT 95% CI for mean spend, sampling from the observed control data
+    c = h.loc[h.segment == CONTROL, "spend"].to_numpy()
+    true = c.mean()
+    cov = {}
+    for n_ in (200, 1000, 5000, 20000):
+        hit = 0
+        for _ in range(800):
+            s_ = rng.choice(c, n_)
+            half = 1.96 * s_.std(ddof=1) / np.sqrt(n_)
+            hit += abs(s_.mean() - true) <= half
+        cov[str(n_)] = hit / 800
+    out["coverage"] = cov
+    return out
+
+
 def main():
     global FIG
     FIG.mkdir(parents=True, exist_ok=True)
@@ -485,6 +608,7 @@ def main():
     sens = bayes_prior_sensitivity(h, rng)
     logit = logistic_analysis(h, rng)
     seq = sequential_updating(h, rng)
+    found = foundations(h, rng)
 
     fig_funnel(h)
     fig_spend_distribution(h)
@@ -508,7 +632,8 @@ def main():
                "welch": welch, "type1": type1, "bootstrap": boot_json,
                "posterior": post, "posterior_comparisons": comps,
                "prior_sensitivity": sens,
-               "logistic": {k: v for k, v in logit.items() if k not in ("cov",)}}
+               "logistic": {k: v for k, v in logit.items() if k not in ("cov",)},
+               "foundations": {k: v for k, v in found.items() if k not in ("basket",)} | {"basket": {k: v for k, v in found["basket"].items() if k != "values"}}}
     (RES / "hillstrom_results.json").write_text(json.dumps(results, indent=2))
 
     # compact data for the interactive explorer (counts only: no individual records)
@@ -523,6 +648,7 @@ def main():
              # nonparametric bootstrap in the browser, with no customer-level records
              "buyer_spend": {a: np.round(np.sort(h.loc[(h.segment == a) & (h.spend > 0), "spend"].to_numpy()), 2).tolist()
                              for a in ps.ARMS},
+             "foundations": found,
              "logistic": {"names": logit["names"], "beta": logit["beta"], "pred": logit["pred"],
                           "channel_mean": {"web": float((h.channel == "Web").mean()),
                                            "multi": float((h.channel == "Multichannel").mean())}},
@@ -548,6 +674,9 @@ def main():
     for c in logit["coef"]:
         print(f"  {c['term']:32s} OR={c['odds_ratio']:.3f} [{c['or_lo']:.3f},{c['or_hi']:.3f}] z={c['z']:.2f}")
     print("AIC", logit["aic"])
+    print(json.dumps({k: v for k, v in found.items() if k not in ("lln", "basket", "power")}, indent=1)[:3000])
+    print({k: v for k, v in found["basket"].items() if k not in ("hist", "hist_edges", "values")})
+    print({k: v for k, v in found["power"].items() if k not in ("grid", "curve_mc", "curve_mw")})
     for r in logit["pred"]:
         print(r["group"], r["arm"], round(100 * r["p"], 3), round(100 * r["lift"], 3), round(r["prob_lift_pos"], 3))
 

@@ -7,12 +7,12 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b0c0e'/%3E%3Ccircle cx='10' cy='16' r='3' fill='%238c8c8c'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23257de0'/%3E%3Ccircle cx='22' cy='16' r='3' fill='%23f47230'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/site.css?v=30">
+<link rel="stylesheet" href="assets/css/site.css?v=31">
 </head>
 <body>
 <nav class="nav" aria-label="Main">
   <a class="brand" href="index.html">ASDA <span>Final Project</span></a>
-  <div class="links"><a href="index.html">Home</a><a href="email.html">Email</a><a href="concrete.html" aria-current="page">Concrete</a><a href="lab.html">Code Lab</a><a href="methods.html">Methods</a></div>
+  <div class="links"><a href="index.html">Home</a><a href="email.html">Email</a><a href="foundations.html">Deep dive</a><a href="concrete.html" aria-current="page">Concrete</a><a href="lab.html">Code Lab</a><a href="methods.html">Methods</a></div>
   <button class="btn sm present-btn" type="button">Present</button>
 </nav>
 
@@ -36,7 +36,7 @@
 <section class="chapter slide alt" id="s2" data-title="The data">
   <div class="wrap split">
     <div>
-      <p class="kicker">The data · L3 (variables in real data)</p>
+      <p class="kicker">The data (variables in real data)</p>
       <h2 class="claim">More water, weaker concrete</h2>
       <p class="say">A lab mixed <b id="nMix">–</b> different recipes, poured cylinders and crushed them after 1 day to 1 year: <b id="nObs">–</b> strength readings. Concrete is stone and sand held together by a paste of water and <b>binder</b>: cement plus two cheaper industrial leftovers, slag and fly ash.</p>
       <div class="proofs">
@@ -57,7 +57,7 @@
 <section class="chapter slide" id="s3" data-title="Finding 1">
   <div class="wrap split">
     <div>
-      <p class="kicker"><i>Finding 1</i> · Question 1 · nonlinear regression (L20)</p>
+      <p class="kicker"><i>Finding 1</i> · Question 1 · nonlinear regression</p>
       <h2 class="claim">One equation with 8 numbers explains <span id="r2big">–</span> of strength</h2>
       <p class="say">Strength falls <b>exponentially</b> as the paste gets runnier (Abrams), and rises with age along a curve that <b>levels off</b>. Every extra <b>0.1</b> of water per kilo of binder costs about <span class="hlo" id="per01">–</span> of the strength.</p>
       <div class="proofs">
@@ -65,7 +65,7 @@
         <div class="proof"><span class="ic">✓</span><span><b>Not luck.</b> The water effect k is <b id="tK">–</b> standard errors from zero, and the fit converged in <b id="iters">–</b> steps.</span></div>
       </div>
       <details class="math"><summary>Show the statistics</summary><div class="body">
-        <p><b>Method: parametric nonlinear regression Y = f(X; θ) + ε, fitted by nonlinear least squares (L20).</b> With Gaussian errors this is the maximum-likelihood estimate (L8). On the log scale:</p>
+        <p><b>Method: parametric nonlinear regression Y = f(X; θ) + ε, fitted by nonlinear least squares.</b> With Gaussian errors this is the maximum-likelihood estimate. On the log scale:</p>
         <div class="f">log f = log A − k·(w/b) + δ<sub>s</sub>·s + δ<sub>a</sub>·a + β<sub>sp</sub>·sp + log( t / (c + t) ),&nbsp; c = e<sup>γ₀ + γ<sub>s</sub>s + γ<sub>a</sub>a</sup></div>
         <p>s, a = slag and fly-ash shares of the binder; t = age (days); c = days to reach half the long-run strength. Minimized RSS(θ) = Σ (y<sub>i</sub> − f(x<sub>i</sub>; θ))² by Levenberg–Marquardt (Gauss–Newton steps). SE from σ̂²(JᵀJ)<sup>−1</sup>, J = ∂f/∂θ.</p>
         <div id="lawTab"></div></div></details>
@@ -89,7 +89,7 @@
 <section class="chapter slide alt" id="s4" data-title="Checking the model">
   <div class="wrap split">
     <div>
-      <p class="kicker">Not fooling ourselves · diagnostics (L13)</p>
+      <p class="kicker">Not fooling ourselves · diagnostics</p>
       <h2 class="claim">A straight line on raw MPa breaks. The law on log MPa works.</h2>
       <p class="say">A good model leaves mistakes that look like random noise around zero. Flip between a plain linear regression on raw strength and our nonlinear law.</p>
       <div class="proofs">
@@ -98,7 +98,7 @@
       </div>
       <div class="controls" style="margin-top:16px"><div class="seg" id="segScale" role="group" aria-label="Model"></div></div>
       <details class="math"><summary>Show the statistics</summary><div class="body">
-        <p><b>Method: residual diagnostics (L13).</b> Residuals e<sub>i</sub> = y<sub>i</sub> − f(x<sub>i</sub>; θ̂). For the nonlinear model, leverage comes from the linearized hat matrix H = J(JᵀJ)<sup>−1</sup>Jᵀ at θ̂; Cook's distance D<sub>i</sub> = e<sub>i</sub>² h<sub>ii</sub> / (k σ̂² (1 − h<sub>ii</sub>)²). Normal Q–Q correlation of studentized residuals: <b id="qq">–</b>.</p>
+        <p><b>Method: residual diagnostics.</b> Residuals e<sub>i</sub> = y<sub>i</sub> − f(x<sub>i</sub>; θ̂). For the nonlinear model, leverage comes from the linearized hat matrix H = J(JᵀJ)<sup>−1</sup>Jᵀ at θ̂; Cook's distance D<sub>i</sub> = e<sub>i</sub>² h<sub>ii</sub> / (k σ̂² (1 − h<sub>ii</sub>)²). Normal Q–Q correlation of studentized residuals: <b id="qq">–</b>.</p>
         <p>Collinearity: the largest correlation between two parameter estimates is <b id="maxCorr">–</b>; the 44-term quadratic model is far worse, κ(XᵀX) ≈ 6 × 10⁶.</p></div></details>
     </div>
     <div><div class="fig" style="min-height:min(440px,54vh)"><svg id="rvf" aria-label="Residuals against fitted values"></svg></div>
@@ -110,7 +110,7 @@
 <section class="chapter slide" id="s5" data-title="Finding 2">
   <div class="wrap split">
     <div>
-      <p class="kicker"><i>Finding 2</i> · what replaces cement · L20</p>
+      <p class="kicker"><i>Finding 2</i> · what replaces cement</p>
       <h2 class="claim">Slag starts slow but catches up. Fly ash never does.</h2>
       <p class="say">The equation has separate dials for <b>how strong</b> concrete ends up and <b>how fast</b> it gets there. Replacing 30% of the cement:</p>
       <div class="proofs">
@@ -119,7 +119,7 @@
       </div>
       <details class="math"><summary>Show the statistics</summary><div class="body">
         <p>Long-run strength multiplier e<sup>δ·share</sup>; half-strength time c = e<sup>γ₀ + γ·share</sup>. Slag: δ<sub>s</sub> = <b id="dS">–</b>, γ<sub>s</sub> = <b id="gS">–</b>. Fly ash: δ<sub>a</sub> = <b id="dA">–</b>, γ<sub>a</sub> = <b id="gA">–</b> (estimate ± SE).</p>
-        <p>An association across lab recipes, not a controlled swap experiment (L7).</p></div></details>
+        <p>An association across lab recipes, not a controlled swap experiment.</p></div></details>
     </div>
     <div><div class="controls"><label class="range">Share replaced <input id="shr" type="range" min="0" max="60" value="30"><b id="shrLab">30%</b></label></div>
       <div class="fig" style="min-height:min(440px,54vh);margin-top:10px"><svg id="gain" aria-label="Strength gain over time"></svg></div>
@@ -131,7 +131,7 @@
 <section class="chapter slide alt" id="s6" data-title="Finding 3">
   <div class="wrap split">
     <div>
-      <p class="kicker"><i>Finding 3</i> · Question 2 · splines and additive models (L21)</p>
+      <p class="kicker"><i>Finding 3</i> · Question 2 · splines and additive models</p>
       <h2 class="claim">A flexible model, free to bend, rediscovers the law</h2>
       <p class="say">The spline model is given no formula: each ingredient gets a smooth curve that can take <b>any shape</b>. Pick an input. Blue: what the data say. Orange dashes: what the 1918 law says.</p>
       <div class="proofs">
@@ -140,9 +140,9 @@
       </div>
       <div class="controls" style="margin-top:14px"><div class="seg" id="segTerm" role="group" aria-label="Input"></div></div>
       <details class="math"><summary>Show the statistics</summary><div class="body">
-        <p><b>Method: generalized additive model of penalized B-splines (L21).</b> log f = α + s₁(w/b) + s₂(log age) + s₃(slag share) + s₄(ash share) + s₅(sp) + ε. Each s<sub>j</sub> is a cubic B-spline basis expansion with 12 functions; roughness is penalized by λ Σ (second differences of coefficients)², so</p>
+        <p><b>Method: generalized additive model of penalized B-splines.</b> log f = α + s₁(w/b) + s₂(log age) + s₃(slag share) + s₄(ash share) + s₅(sp) + ε. Each s<sub>j</sub> is a cubic B-spline basis expansion with 12 functions; roughness is penalized by λ Σ (second differences of coefficients)², so</p>
         <div class="f">β̂ = (XᵀX + λ DᵀD)<sup>−1</sup> Xᵀy,&nbsp; effective df = trace(H)</div>
-        <p>λ chosen by grouped 10-fold cross-validation (L14): λ = <b id="gLam">–</b>, effective df = <b id="gEdf">–</b> (versus 8 parameters for the law), R² = <b id="gR2">–</b>.</p></div></details>
+        <p>λ chosen by grouped 10-fold cross-validation: λ = <b id="gLam">–</b>, effective df = <b id="gEdf">–</b> (versus 8 parameters for the law), R² = <b id="gR2">–</b>.</p></div></details>
     </div>
     <div><div class="fig" style="min-height:min(450px,55vh)"><svg id="gamPlot" aria-label="Spline effect against the law"></svg></div>
       <p class="note">Vertical axis: effect on log strength (0.1 ≈ 10% stronger). Curves are centred, so only their shape matters.</p></div>
@@ -153,7 +153,7 @@
 <section class="chapter slide" id="s7" data-title="A fair exam">
   <div class="wrap split">
     <div>
-      <p class="kicker">Not fooling ourselves · validation (L14)</p>
+      <p class="kicker">Not fooling ourselves · validation</p>
       <h2 class="claim">Every model sits an exam on unseen recipes</h2>
       <p class="say">A model can memorise the data it was fitted on. So we lock away <b>85 whole recipes</b> (orange) before fitting anything, and use them only at the very end. A recipe tested at 7 and at 28 days always lands on one side, so no answer leaks.</p>
       <div class="proofs">
@@ -161,7 +161,7 @@
       </div>
       <div class="controls" style="margin-top:16px"><button class="btn sm solid" id="reshuf" type="button">Draw a new exam</button></div>
       <details class="math"><summary>Show the statistics</summary><div class="body">
-        <p><b>Method: train / validation / test split and grouped K-fold CV (L14).</b> Test error is never used to choose anything. Folds are formed from whole mixtures (groups), because tests of one mixture share its batch and are not independent.</p></div></details>
+        <p><b>Method: train / validation / test split and grouped K-fold CV.</b> Test error is never used to choose anything. Folds are formed from whole mixtures (groups), because tests of one mixture share its batch and are not independent.</p></div></details>
     </div>
     <div><div class="pplwrap" style="min-height:min(430px,52vh)"><canvas id="mixGrid" aria-label="427 recipes split into training and exam"></canvas></div>
       <p class="note" id="mixNote"></p></div>
@@ -172,14 +172,14 @@
 <section class="chapter slide alt" id="s8" data-title="Finding 4">
   <div class="wrap split">
     <div>
-      <p class="kicker"><i>Finding 4</i> · Question 3 · generalization (L14–L16)</p>
+      <p class="kicker"><i>Finding 4</i> · Question 3 · generalization</p>
       <h2 class="claim">The law gets within 3 points of a 44-term black box</h2>
       <p class="say">On the 85 locked-away recipes, the 8-number law misses by about <span class="hl" id="eLaw">–</span>. The flexible spline model: <b id="eGam">–</b>. A 44-term model with every ingredient pair, tamed by ridge or lasso: <b id="eBox">–</b>.</p>
       <div class="proofs">
-        <div class="proof"><span class="ic">✓</span><span><b>The trade-off (L16):</b> each step down buys a little accuracy and loses a lot of meaning. Only the law tells an engineer <i>why</i>.</span></div>
+        <div class="proof"><span class="ic">✓</span><span><b>The trade-off:</b> each step down buys a little accuracy and loses a lot of meaning. Only the law tells an engineer <i>why</i>.</span></div>
       </div>
       <details class="math"><summary>Show the statistics</summary><div class="body">
-        <p>Typical miss = mean absolute percentage error on the held-out mixtures. AIC (L15) prefers the 8-parameter law to the 3-parameter law (<b id="aicL">–</b> vs <b id="aicS">–</b>). For the 44-term model, CV chose almost no ridge or lasso penalty: with 813 tests, 44 terms are not too many.</p>
+        <p>Typical miss = mean absolute percentage error on the held-out mixtures. AIC prefers the 8-parameter law to the 3-parameter law (<b id="aicL">–</b> vs <b id="aicS">–</b>). For the 44-term model, CV chose almost no ridge or lasso penalty: with 813 tests, 44 terms are not too many.</p>
         <div id="cmpTab"></div></div></details>
     </div>
     <div><div class="fig" style="min-height:min(440px,54vh)"><svg id="cmpBars" aria-label="Typical prediction error on unseen recipes"></svg></div>
@@ -191,7 +191,7 @@
 <section class="chapter slide" id="s9" data-title="Finding 5">
   <div class="wrap split">
     <div>
-      <p class="kicker"><i>Finding 5</i> · regularization (L16)</p>
+      <p class="kicker"><i>Finding 5</i> · regularization</p>
       <h2 class="claim">Left alone, the lasso picks the 1918 ratio first</h2>
       <p class="say">We give the lasso eleven candidates: both ratios, all seven raw amounts and age. It works to a budget: the stricter it is, the fewer it may use. Drag from <b>strict</b> to <b>free</b>.</p>
       <div class="proofs">
@@ -199,7 +199,7 @@
       </div>
       <div class="controls" style="margin-top:16px"><label class="range">Strict <input id="lam" type="range" min="0" max="100" value="12" aria-label="Lasso budget"> Free</label></div>
       <details class="math"><summary>Show the statistics</summary><div class="body">
-        <p><b>Method: lasso (L16).</b> Standardized columns; min ‖y − β₀ − Zβ‖² + λ Σ|β<sub>j</sub>|, by coordinate descent with soft-thresholding S(z, λ/2) = sign(z)·max(|z| − λ/2, 0). In Bayesian terms (L16) it is the MAP estimate under Laplace priors; ridge corresponds to Gaussian priors.</p>
+        <p><b>Method: lasso.</b> Standardized columns; min ‖y − β₀ − Zβ‖² + λ Σ|β<sub>j</sub>|, by coordinate descent with soft-thresholding S(z, λ/2) = sign(z)·max(|z| − λ/2, 0). In Bayesian terms it is the MAP estimate under Laplace priors; ridge corresponds to Gaussian priors.</p>
         <p id="entry"></p></div></details>
     </div>
     <div><div class="fig" style="min-height:min(460px,56vh)"><svg id="coefBars" aria-label="Lasso coefficients"></svg></div>
@@ -245,9 +245,9 @@
 <nav class="slidenav" aria-label="Slides"><button type="button" id="prevS" aria-label="Previous">‹</button><span id="slideLab">1 / 11</span><button type="button" id="nextS" aria-label="Next">›</button></nav>
 
 <footer class="site"><div class="wrap"><span>Data: I-C. Yeh (1998), Concrete Compressive Strength, UCI Machine Learning Repository. Fitted parameters come from our Python analysis on the training mixtures; screens 2, 4, 7 and 9 also compute live in your browser.</span><a href="https://github.com/sahiljangra12/asda-final-project">Source on GitHub</a></div></footer>
-<script src="assets/js/core.js?v=30"></script>
-<script src="assets/js/concrete-story.js?v=30"></script>
-<script src="assets/js/talk.js?v=30"></script>
+<script src="assets/js/core.js?v=31"></script>
+<script src="assets/js/concrete-story.js?v=31"></script>
+<script src="assets/js/talk.js?v=31"></script>
 <script defer src="https://sahiljangra12.github.io/ask/ask.js" data-site="ASDA Final Project" data-claude="on"></script>
 </body>
 </html>
