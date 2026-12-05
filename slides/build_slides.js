@@ -124,28 +124,33 @@ function runs(str, opt = {}) { const out = []; const re = /([_^])\{([^}]*)\}/g; 
 function eqLines(lines, fs_ = 14) { const out = [];
   lines.forEach((ln, k) => { const r = runs(ln, { fontFace: MATH, fontSize: fs_ }); if (k < lines.length - 1) r[r.length - 1].options.breakLine = true; out.push(...r); });
   return out; }
-function label(slide, text, x, y, w) { tb(slide, text, { x, y, w, h: 0.22, fontSize: 10, bold: true, color: "8A5D00", charSpacing: 1.5 }); }
+function label(slide, text, x, y, w, name) { tb(slide, text, { x, y, w, h: 0.22, fontSize: 10, bold: true, color: "8A5D00", charSpacing: 1.5, ...(name ? { objectName: name } : {}) }); }
 function who(slide, id) { const [name] = TALK[id];
   tb(slide, [{ text: `${name}  ·  ` , options: { bold: true } }, { text: "live demo: email.html#" + id, options: { hyperlink: { url: `${SITE}#${id}` }, color: HEX.accent1 } }], { x: 3.6, y: 5.25, w: 4.5, h: 0.25, fontSize: 9, color: "5C5C5C", align: "right" }); }
 const OK = t => [{ text: "✓ ", options: { bold: true, color: "1E7B34" } }, { text: t }];
 const NO = t => [{ text: "✗ ", options: { bold: true, color: "C0392B" } }, { text: t }];
+const CLIP = f => path.join(ROOT, "slides/clips", f);
+function media(slide, f, x, y, w, h, name) { const b = fs.readFileSync(CLIP(f + ".png")), pw = b.readUInt32BE(16), ph = b.readUInt32BE(20), k = Math.min(w / pw, h / ph), ww = pw * k, hh = ph * k;
+  slide.addMedia({ type: "video", path: CLIP(f + ".mp4"), cover: "image/png;base64," + b.toString("base64"), x: x + (w - ww) / 2, y, w: ww, h: hh, objectName: "clip " + name });
+  tb(slide, "▶ click the picture to play the demo", { x, y: y + hh + 0.02, w, h: 0.2, fontSize: 9, color: "5C5C5C", align: "center" }); }
 function mslide(id, title, o) {
   const s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Talk" });
   s.addText(title, { placeholder: "title" });
   const LX = 0.5, LW = 5.5, RX = 6.2, RW = 3.3;
-  tb(s, [{ text: "Why this method:  ", options: { bold: true, color: "8A5D00" } }, { text: o.why }], { x: LX, y: 0.98, w: LW, h: 0.62, fontSize: 12.5 });
+  tb(s, [{ text: "1  Why this method:  ", options: { bold: true, color: "8A5D00" } }, { text: o.why }], { x: LX, y: 0.98, w: LW, h: 0.62, fontSize: 12.5, objectName: "g1 why" });
   const eh = 0.36 + 0.3 * o.eq.length;
-  s.addShape(pres.shapes.RECTANGLE, { x: LX, y: 1.66, w: LW, h: eh, fill: { color: HEX.lt2 }, line: { color: "D9D9D9" }, objectName: "formulation box" });
-  label(s, "FORMULATION", LX + 0.12, 1.7, LW);
-  tb(s, eqLines(o.eq, o.eqFs || 14), { x: LX + 0.12, y: 1.94, w: LW - 0.2, h: eh - 0.3, paraSpaceAfter: 3 });
+  s.addShape(pres.shapes.RECTANGLE, { x: LX, y: 1.66, w: LW, h: eh, fill: { color: HEX.lt2 }, line: { color: "D9D9D9" }, objectName: "g2 formulation box" });
+  label(s, "2  FORMULATION", LX + 0.12, 1.7, LW, "g2 formulation label");
+  tb(s, eqLines(o.eq, o.eqFs || 14), { x: LX + 0.12, y: 1.94, w: LW - 0.2, h: eh - 0.3, paraSpaceAfter: 3, objectName: "g2 formulation equations" });
   const ay = 1.66 + eh + 0.12;
   const hdr = t => ({ text: t, options: { bold: true, color: "FFFFFF", fill: { color: HEX.dk1 } } });
-  s.addTable([[hdr("Assumption"), hdr("Holds in our data?")], ...o.assume.map(([x, y]) => [{ text: x, options: { bold: true } }, { text: y }])],
-    { x: LX, y: ay, w: LW, colW: [1.95, 3.55], fontSize: 12, fontFace: THEME.bodyFontFace, color: S.text1, border: { type: "solid", pt: 0.75, color: "D9D9D9" }, margin: [3, 6, 3, 6], objectName: "assumptions table" });
+  s.addTable([[hdr("3  Assumption"), hdr("Holds in our data?")], ...o.assume.map(([x, y]) => [{ text: x, options: { bold: true } }, { text: y }])],
+    { x: LX, y: ay, w: LW, colW: [1.95, 3.55], fontSize: 12, fontFace: THEME.bodyFontFace, color: S.text1, border: { type: "solid", pt: 0.75, color: "D9D9D9" }, margin: [3, 6, 3, 6], objectName: "g3 assumptions table" });
   let ry = 0.98;
-  if (o.img) { picture(s, o.img, RX, ry, RW, o.imgH || 1.7, title); ry += (o.imgH || 1.7) + 0.12; }
-  label(s, "RESULT", RX, ry, RW);
-  tb(s, o.results.map((t, i) => ({ text: t, options: { bullet: true, breakLine: i < o.results.length - 1 } })), { x: RX, y: ry + 0.26, w: RW, h: 5.05 - ry - 0.26, fontSize: 12.5, paraSpaceAfter: 6 });
+  if (o.video) { media(s, o.video, RX, ry, RW, o.imgH || 1.7, title); ry += (o.imgH || 1.7) + 0.27; }
+  else if (o.img) { picture(s, o.img, RX, ry, RW, o.imgH || 1.7, title); ry += (o.imgH || 1.7) + 0.12; }
+  label(s, "4  RESULT", RX, ry, RW, "g4 result label");
+  tb(s, o.results.map((t, i) => ({ text: t, options: { bullet: true, breakLine: i < o.results.length - 1 } })), { x: RX, y: ry + 0.26, w: RW, h: 5.05 - ry - 0.26, fontSize: 12.5, paraSpaceAfter: 6, objectName: "g4 result text" });
   who(s, id); return s; }
 
 // s1 · research question, notation, methods
@@ -161,7 +166,7 @@ tb(s, eqLines(["B_{i} ∈ {0, 1} bought,   X_{i} ≥ 0 dollars spent,   μ = E[X
     [B("Q2  More buyers or more spend each?"), "μT/μC = (θT/θC)(mT/mC)", "Nonparametric bootstrap", "No SE formula for a ratio of ratios"],
     [B("Q3  Which email converts better?"), "P(θM > θW | data)", "Bayesian: Beta prior, Binomial data", "Yes/no outcome; direct probability"],
     [B("Q4  For whom does it work?"), "P(B = 1 | x)", "Logistic regression (MLE)", "Binary outcome with covariates"]],
-    { x: 0.5, y: 2.5, w: 9.0, colW: [2.75, 2.05, 2.2, 2.0], fontSize: 12, fontFace: THEME.bodyFontFace, color: S.text1, border: { type: "solid", pt: 0.75, color: "D9D9D9" }, margin: [4, 6, 4, 6], objectName: "question-method table" }); }
+    { x: 0.5, y: 2.5, w: 9.0, colW: [2.75, 2.05, 2.2, 2.0], fontSize: 12, fontFace: THEME.bodyFontFace, color: S.text1, border: { type: "solid", pt: 0.75, color: "D9D9D9" }, margin: [4, 6, 4, 6], objectName: "g2 question-method table" }); }
 who(s, "s1");
 note(s, "Sahil", "A shop emailed 64,000 past customers a men's email, a women's email, or nothing, chosen at random. Notation: mu is revenue per customer, theta the probability of buying, m the mean spend among buyers, and mu = theta times m. Four questions, each matched to one method from the course, and the last column says why that method fits. Q1 and Q2 form one concept (testing plus bootstrap), Q3 is Bayesian inference, Q4 is logistic regression.");
 
@@ -202,7 +207,7 @@ s = mslide("s4", "Type I error and multiple testing", {
   assume: [["H0 true in the demo", OK("no-email group split at random, 20 questions asked")],
     ["Independent tests", NO(`tests share customers: ${Math.round(100 * R.multiple_tests.fwer)}% measured vs 64% by formula (k = 20)`)],
     ["5% level per test", OK(`${(100 * R.multiple_tests.per_test_rate).toFixed(1)}% of tests were false alarms`)]],
-  img: "s4", imgH: 1.85,
+  video: "s4_twenty_questions", imgH: 1.75,
   results: ["Two hypotheses fixed in advance; both pass Bonferroni", `Men's vs women's revenue (p = ${wMW.p.toFixed(2)}) was unplanned: not claimed`,
     `Power ≥ ${Math.round(100 * Math.min(R.foundations.power.women_vs_control.power, R.foundations.power.men_vs_women.power))}% at n = 21,306`] });
 note(s, "Zimo", "Before more results, how we avoid fooling ourselves. A Type I error is rejecting a true null; at alpha 0.05 it happens 5 percent of the time per test. We show it on our data: split the no-email group at random, so nothing differs, and ask twenty questions of that split. Each row is one question; orange dots are false alarms. The textbook formula gives 64 percent for twenty independent tests; ours share customers, so they are correlated and the measured rate is 47 percent. That is why we fixed two hypotheses in advance, and why we do not claim the unplanned men's versus women's revenue gap. On the website press the button live.");
@@ -216,10 +221,9 @@ s = mslide("s5", "Q2 · More buyers; spend per buyer looks similar", {
   assume: [["i.i.d. within arm, large n", OK("randomized; n ≈ 21,000 per arm")],
     ["Agrees with theory", OK(`bootstrap SE ${bM.diff.se_boot.toFixed(3)} vs formula ${bM.welch_se.toFixed(3)}`)],
     ["Buyers comparable across arms", NO("the email adds new buyers, so mT/mC only describes; it is not a causal effect")]],
-  img: "s5_tiles", imgH: 1.05,
+  video: "s5_bootstrap", imgH: 1.6,
   results: [`Buyers: ×${bM.buyer_ratio.obs.toFixed(2)} [${bM.buyer_ratio.lo.toFixed(2)}, ${bM.buyer_ratio.hi.toFixed(2)}] men's, ×${bW.buyer_ratio.obs.toFixed(2)} [${bW.buyer_ratio.lo.toFixed(2)}, ${bW.buyer_ratio.hi.toFixed(2)}] women's`,
-    `Spend per buyer: ×${bM.basket_ratio.obs.toFixed(2)} [${bM.basket_ratio.lo.toFixed(2)}, ${bM.basket_ratio.hi.toFixed(2)}] and ×${bW.basket_ratio.obs.toFixed(2)} [${bW.basket_ratio.lo.toFixed(2)}, ${bW.basket_ratio.hi.toFixed(2)}]: similar, but ±20% not ruled out`,
-    "Robust: without the top 10 spenders, lift $0.77 → $0.74"] });
+    `Spend per buyer: ×${bM.basket_ratio.obs.toFixed(2)} [${bM.basket_ratio.lo.toFixed(2)}, ${bM.basket_ratio.hi.toFixed(2)}] and ×${bW.basket_ratio.obs.toFixed(2)} [${bW.basket_ratio.lo.toFixed(2)}, ${bW.basket_ratio.hi.toFixed(2)}]: similar, but ±20% not ruled out`] });
 note(s, "Sreekar", "Question two: where does the extra revenue come from? Revenue per customer is the probability of buying times the mean spend per buyer, so the revenue ratio factors exactly into a buyer ratio times a spend-per-buyer ratio. There is no simple standard error for these ratios and spend is very skewed, so we bootstrap: resample each arm with replacement ten thousand times, recompute the three ratios each time, and take the middle 95 percent. We validated the bootstrap against the formula SE for the mean difference. Result: the buyer ratio is 2.19 with an interval well above one; the spend-per-buyer ratio is 1.00 with an interval that includes one but still allows about 20 percent either way. One caution: buyers with and without the email are not the same people, so we say spending per buyer looks similar, not that it is unchanged.");
 
 // s6 · Bayesian inference
@@ -233,7 +237,7 @@ s = mslide("s6", "Q3 · The men's email converts more customers", {
   assume: [["Bernoulli trials, one θ per arm", OK("arm-level rate, randomized")],
     ["Prior choice", OK("4 priors, incl. a sceptical one: all P ≥ 0.9998")],
     ["Monte Carlo error", OK("negligible with 400,000 draws")]],
-  img: "s6", imgH: 1.75,
+  video: "s6_updating", imgH: 1.6,
   results: [`Posterior means: ${pct(R.posterior["No E-Mail"].mean)} none, ${pct(R.posterior["Mens E-Mail"].mean)} men's, ${pct(R.posterior["Womens E-Mail"].mean)} women's`,
     `P(θM > θW | data) = ${pMW.toFixed(4)}`,
     `θM − θW: ${(100 * pc["Mens E-Mail > Womens E-Mail"].diff_lo).toFixed(2)} to ${(100 * pc["Mens E-Mail > Womens E-Mail"].diff_hi).toFixed(2)} points (95% credible)`] });
@@ -251,7 +255,7 @@ s = mslide("s7", "Q4 · For whom does each email work?", {
   assume: [["Log-odds linear in x", OK("past spend enters as log(1 + spend)")],
     ["MLE found", OK(`converged in ${LG.iterations} steps; matches scikit-learn`)],
     ["Predicts unseen customers", [{ text: `weakly: AUC ${HOt.auc_model.toFixed(2)}; accuracy only ties "nobody buys"` }]]],
-  img: "s7", imgH: 1.7,
+  video: "s7_build_customer", imgH: 1.6,
   results: [`Men's-wear buyers: men's email ×${(mo.m / mo.c).toFixed(1)}, women's ×${(mo.w / mo.c).toFixed(1)}`,
     `Women's-wear buyers: ×${(wo.m / wo.c).toFixed(1)} and ×${(wo.w / wo.c).toFixed(1)}`,
     `Interactions: AIC ${LG.aic["no interactions"].toFixed(1)} → ${LG.aic["with interactions"].toFixed(1)}, so suggestive only`] }); }
@@ -260,21 +264,21 @@ note(s, "Shounak", "Question four: for whom? The outcome is yes or no, so we mod
 // s8 · interpretation, uncertainty, limitations
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Talk" });
 s.addText("Interpretation, uncertainty and limitations", { placeholder: "title" });
-{ const col = (x, w, head, items, fill) => { s.addShape(pres.shapes.RECTANGLE, { x, y: 1.0, w, h: 4.05, fill: { color: fill }, line: { color: fill }, objectName: head });
-    tb(s, head, { x: x + 0.15, y: 1.08, w: w - 0.3, h: 0.35, fontSize: 17, bold: true, fontFace: THEME.headFontFace });
-    tb(s, items.map((t, i) => ({ text: t, options: { bullet: true, breakLine: i < items.length - 1 } })), { x: x + 0.15, y: 1.5, w: w - 0.3, h: 3.5, fontSize: 14, paraSpaceAfter: 8 }); };
-  col(0.5, 3.0, "Conclusions", [
+{ const col = (grp, x, w, head, items, fill) => { s.addShape(pres.shapes.RECTANGLE, { x, y: 1.0, w, h: 4.05, fill: { color: fill }, line: { color: fill }, objectName: grp + " box" });
+    tb(s, head, { x: x + 0.15, y: 1.08, w: w - 0.3, h: 0.35, fontSize: 17, bold: true, fontFace: THEME.headFontFace, objectName: grp + " head" });
+    tb(s, items.map((t, i) => ({ text: t, options: { bullet: true, breakLine: i < items.length - 1 } })), { x: x + 0.15, y: 1.5, w: w - 0.3, h: 3.5, fontSize: 14, paraSpaceAfter: 8, objectName: grp + " text" }); };
+  col("g1", 0.5, 3.0, "Conclusions", [
     `Both emails raise revenue: +${usd(wMC.diff)} [${wMC.ci95[0].toFixed(2)}, ${wMC.ci95[1].toFixed(2)}] and +${usd(wWC.diff)} [${wWC.ci95[0].toFixed(2)}, ${wWC.ci95[1].toFixed(2)}] per customer (causal)`,
     `Mainly more buyers (×${bM.buyer_ratio.obs.toFixed(2)}, ×${bW.buyer_ratio.obs.toFixed(2)}); spend per buyer looks similar`,
     `Men's email converts best: P = ${pMW.toFixed(4)}`,
     "Advice: send the men's email"], "EAF2FD");
-  col(3.6, 2.9, "Why we believe it", [
+  col("g2", 3.6, 2.9, "Why we believe it", [
     "Randomized, balanced groups",
     "CLT checked: bootstrap SE = formula SE",
     "Hypotheses fixed in advance",
     "Same answer under four priors",
     "Lift survives removing the biggest orders"], HEX.lt2);
-  col(6.6, 2.9, "Limitations", [
+  col("g3", 6.6, 2.9, "Limitations", [
     "Only two weeks of outcomes",
     "Spend capped at $499; 578 buyers, so ±20% in spend per buyer not ruled out",
     "Buyers differ across arms",
@@ -353,8 +357,10 @@ s.addTable(code.map((r, i) => r.map(t => ({ text: t, options: i === 0 ? { bold: 
 tb(s, "Reproduce everything: python src/hillstrom_analysis.py (seed 20261207) · python -m pytest (55 tests)", { x: 0.5, y: 4.75, w: 9, h: 0.35, fontSize: 12, color: "5C5C5C" });
 note(s, "All", "If asked to find a function: every statistical method is a short, commented function in stats_tools.py, written from the course formulas, and each has a test comparing it with scipy or with a property from lecture.");
 
+const { execFileSync } = require("child_process");
 (async () => {
   await pres.writeFile({ fileName: OUT });
   await applyTheme(OUT, THEME);
+  execFileSync("python3", [path.join(ROOT, "slides/add_motion.py"), OUT], { stdio: "inherit" });
   console.log("wrote", OUT);
 })();

@@ -71,7 +71,9 @@ python src/build_interactive.py      # -> interactive/hillstrom_explorer.html (o
 python -m pytest                     # 55 unit tests / sanity checks
 cd report && latexmk -pdf report.tex # 4-page report; every number comes from macros.tex
 python slides/capture_screens.py     # with the site served on :8765: refresh the screen captures used in the deck
-node slides/build_slides.js          # rebuild the deck: slides 1-9 mirror email.html screens 1-9, then backup slides
+python slides/record_demos.py        # with the site served on :8765 and ffmpeg: re-record the four demo clips in slides/clips
+node slides/build_slides.js          # rebuild the deck (then slides/add_motion.py adds click builds and fades)
+#: slides 1-9 mirror email.html screens 1-9, then backup slides
 ```
 
 The notebooks (`jupyter notebook notebooks/`) call the same functions with the same seeds and print the same numbers.
