@@ -20,7 +20,7 @@ const pm = (v, s, d = 2) => `${fmt(v, d)} ± ${fmt(s, d)}`;
     if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); go(1); } if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); go(-1); } }); }
 
 (async () => {
-  const [txt, R] = await Promise.all([fetch("data/concrete.csv").then(r => r.text()), fetch("outputs/results/concrete_results.json").then(r => r.json())]);
+  const [txt, R] = await Promise.all([fetch("data/concrete.csv").then(r => r.text()), fetch("outputs/results/concrete_results.json", { cache: "no-cache" }).then(r => r.json())]);
   const mixKey = new Map();
   const D = txt.trim().split("\n").slice(1).map(l => { const v = l.split(",").map(Number), o = {};
     ING.forEach((k, i) => o[k] = v[i]); o.age = v[7]; o.f = v[8]; o.binder = o.cement + o.slag + o.ash;

@@ -20,7 +20,7 @@ const set = (id, v) => { const e = document.getElementById(id); if (e) e.textCon
   $("#prevS").onclick = () => go(-1); $("#nextS").onclick = () => go(1); }
 
 (async () => {
-  const [D, R] = await Promise.all(["assets/data/hillstrom_compact.json", "outputs/results/hillstrom_results.json"].map(u => fetch(u).then(r => r.json())));
+  const [D, R] = await Promise.all(["assets/data/hillstrom_compact.json", "outputs/results/hillstrom_results.json"].map(u => fetch(u, { cache: "no-cache" }).then(r => r.json())));
   const F = D.foundations, P = F.arms;
 
   /* ---------- 1 · Binomial, Poisson, normal, geometric ---------- */

@@ -19,7 +19,7 @@ const oneIn = p => { const k = 1 / p; if (k >= 1e6) return `1 in ${fmt(k / 1e6, 
     if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); go(1); } if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); go(-1); } }); }
 
 (async () => {
-  const [D, R, S] = await Promise.all(["assets/data/hillstrom_compact.json", "outputs/results/hillstrom_results.json", "assets/data/hillstrom_story.json"].map(u => fetch(u).then(r => r.json())));
+  const [D, R, S] = await Promise.all(["assets/data/hillstrom_compact.json", "outputs/results/hillstrom_results.json", "assets/data/hillstrom_story.json"].map(u => fetch(u, { cache: "no-cache" }).then(r => r.json())));
   const A = {};
   for (const a of ARMS) { const s = D.buyer_spend[a], n = D.arms[a].n, T = sum(s), TT = sum(s.map(v => v * v)), m = T / n; A[a] = { n, h: s.length, spend: s, mean: m, var: (TT - n * m * m) / (n - 1), basket: T / s.length }; }
 
