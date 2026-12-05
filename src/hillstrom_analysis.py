@@ -128,6 +128,73 @@ def type1_demo(h, rng, reps=2000):
 # ---------------------------------------------------------------------------
 # Concept 1 (cont.): nonparametric bootstrap of the revenue decomposition
 # ---------------------------------------------------------------------------
+def many_hypotheses(h, rng, splits=1000, keep=100):
+    """Multiple testing on ONE dataset: split the no-email group in two at random (so every null
+    hypothesis is true by construction) and test 20 different questions on that same split, the way
+    an analyst might slice the data looking for something. Repeat for many random splits to measure
+    P(at least one false alarm) when the 20 tests share data and are therefore correlated.
+    """
+    from scipy.stats import norm
+    c = h[h.segment == CONTROL].reset_index(drop=True)
+    every = np.ones(len(c), bool)
+    tests = [("Visited the site", "visit", every), ("Bought something", "conversion", every), ("Spend", "spend", every)]
+    for ch in ["Phone", "Web", "Multichannel"]:
+        tests.append((f"Spend, {ch.lower()} customers", "spend", (c.channel == ch).to_numpy()))
+    tests += [("Spend, returning customers", "spend", (c.newbie == 0).to_numpy()),
+              ("Spend, new customers", "spend", (c.newbie == 1).to_numpy())]
+    for z, lab in [("Urban", "urban"), ("Surburban", "suburban"), ("Rural", "rural")]:
+        tests.append((f"Spend, {lab} customers", "spend", (c.zip_code == z).to_numpy()))
+    for g in GROUPS:
+        tests.append((f"Spend, past buyers of {g.lower()}" if g != "Both" else "Spend, past buyers of both", "spend", (c.past == g).to_numpy()))
+    for ch in ["Phone", "Web", "Multichannel"]:
+        tests.append((f"Bought, {ch.lower()} customers", "conversion", (c.channel == ch).to_numpy()))
+    tests += [("Bought, returning customers", "conversion", (c.newbie == 0).to_numpy()),
+              ("Bought, new customers", "conversion", (c.newbie == 1).to_numpy()),
+              ("Visited, recent customers (≤ 3 months)", "visit", (c.recency <= 3).to_numpy())]
+    assert len(tests) == 20
+    Z = rng.random((splits, len(c))) < 0.5                 # True = fake "email" half
+    P = np.empty((splits, len(tests)))
+    for j, (_, col, m) in enumerate(tests):
+        y = c[col].to_numpy(float) * m
+        y2 = y * y
+        mf = m.astype(float)
+        n1, n0 = Z @ mf, (~Z) @ mf
+        s1, s0 = Z @ y, (~Z) @ y
+        q1, q0 = Z @ y2, (~Z) @ y2
+        m1, m0 = s1 / n1, s0 / n0
+        v1 = (q1 - n1 * m1 ** 2) / (n1 - 1)
+        v0 = (q0 - n0 * m0 ** 2) / (n0 - 1)
+        t = (m1 - m0) / np.sqrt(v1 / n1 + v0 / n0)
+        P[:, j] = 2 * norm.sf(np.abs(t))
+    sig = P < 0.05
+    any_sig = sig.any(axis=1)
+    return {"labels": [t[0] for t in tests], "splits": splits,
+            "fwer": float(any_sig.mean()), "fwer_independent": float(1 - 0.95 ** len(tests)),
+            "mean_false_alarms": float(sig.sum(axis=1).mean()), "per_test_rate": float(sig.mean()),
+            "bonferroni_fwer": float((P < 0.05 / len(tests)).any(axis=1).mean()),
+            "p": P[:keep].round(5).tolist()}
+
+
+def spend_robustness(h):
+    """Do a few big orders drive the revenue lift? Recompute each email's lift per customer after
+    dropping the top k spenders from every group, or capping every order (winsorizing)."""
+    A = {a: h.loc[h.segment == a, "spend"].to_numpy() for a in ps.ARMS}
+    c = A[CONTROL]
+    out = {}
+    for arm in (MENS, WOMENS):
+        t = A[arm]
+        r = {"all data": t.mean() - c.mean()}
+        for k in (5, 10, 25):
+            r[f"drop top {k} each"] = np.sort(t)[:-k].mean() - np.sort(c)[:-k].mean()
+        for cap in (300, 200, 100):
+            r[f"cap at ${cap}"] = np.minimum(t, cap).mean() - np.minimum(c, cap).mean()
+        r["buyers"] = int((t > 0).sum())
+        out[arm] = {k: float(v) for k, v in r.items()}
+    out["buyers_control"] = int((c > 0).sum())
+    out["top10_share_of_revenue"] = {a: float(np.sort(v)[-10:].sum() / v.sum()) for a, v in A.items()}
+    return out
+
+
 def decomposition_stats(t, c):
     """Statistics on bootstrap resamples t (k, n_T) and c (k, n_C) of spend.
 
@@ -342,6 +409,47 @@ def fig_spend_distribution(h):
     ax.legend(fontsize=(11 if ps.SLIDES else 8.5), loc="lower right")
     fig.tight_layout()
     ps.save(fig, FIG / "H2_spend_distribution")
+
+
+def fig_spend_robustness(h, robust):
+    """Backup figure: spending of every buyer by group (left) and the revenue lift after removing or
+    capping the biggest orders (right)."""
+    ps.apply()
+    fig, axes = ps.subplots(1, 2, figsize=(10.5, 3.9), gridspec_kw={"width_ratios": [1.1, 1.3]})
+    ax = axes[0]
+    rng = np.random.default_rng(0)                                     # jitter only, no effect on results
+    for i, a in enumerate(ps.ARMS):
+        x = h.loc[(h.segment == a) & (h.spend > 0), "spend"].to_numpy()
+        ax.scatter(i + rng.uniform(-0.28, 0.28, len(x)), x, s=7, alpha=0.45, color=ps.ARM_COLORS[a], linewidths=0)
+        ax.plot([i - 0.33, i + 0.33], [x.mean()] * 2, color="black", lw=2)
+        ax.text(i, x.mean() + 14, f"${x.mean():.0f}", ha="center", va="bottom", fontsize=(10 if ps.SLIDES else 8), fontweight="bold",
+                bbox=dict(boxstyle="round,pad=0.15", fc="white", ec="none", alpha=0.85))
+    ax.axhline(499, color="0.5", ls="--", lw=1)
+    ax.set_ylim(0, 540)
+    labs = [f"{n}\n{int(((h.segment == a) & (h.spend > 0)).sum())} buyers"
+            for a, n in zip(ps.ARMS, ["No email", "Men's", "Women's"])]
+    ax.set_xticks(range(3), labs)
+    ax.tick_params(axis="x", labelsize=(10 if ps.SLIDES else 8.5))
+    ax.set_ylabel("Spend per buyer ($)")
+    ax.set_title("Spend of every buyer")
+    ax.grid(axis="x", visible=False)
+    ax = axes[1]
+    keys = ["all data", "drop top 10 each", "drop top 25 each", "cap at $200", "cap at $100"]
+    y = np.arange(len(keys))[::-1]
+    for j, (arm, off) in enumerate([(MENS, 0.18), (WOMENS, -0.18)]):
+        v = [robust[arm][k] for k in keys]
+        ax.barh(y + off, v, height=0.34, color=ps.ARM_COLORS[arm], label=ps.ARM_LABELS[arm])
+        for yy, vv in zip(y + off, v):
+            ax.text(vv + 0.01, yy, f"${vv:.2f}", va="center", fontsize=(10.5 if ps.SLIDES else 8))
+    ax.set_yticks(y, keys)
+    ax.set_xlim(0, 0.98)
+    ax.set_xticks([0, 0.25, 0.5, 0.75])
+    ax.set_xlabel("Lift per customer vs no email ($)")
+    ax.set_title("Lift without the biggest orders")
+    ax.grid(axis="y", visible=False)
+    fig.legend(*ax.get_legend_handles_labels(), loc="upper right", ncol=2, frameon=False, fontsize=(10.5 if ps.SLIDES else 8))
+    fig.tight_layout(rect=(0, 0, 1, 0.9))
+    ps.save(fig, FIG / "H8_spend_robustness")
 
 
 def fig_posteriors(post):
@@ -604,6 +712,8 @@ def main():
     balance = randomization_check(h)
     welch = welch_family(h)
     type1 = type1_demo(h, rng)
+    robust = spend_robustness(h)
+    multi = many_hypotheses(h, np.random.default_rng(SEED + 1))   # own stream: leaves every other number unchanged
     boot = bootstrap_decomposition(h, rng)
     post, comps = bayes_arms(h, rng)
     sens = bayes_prior_sensitivity(h, rng)
@@ -618,19 +728,20 @@ def main():
     fig_heterogeneity(logit)
     fig_bootstrap_vs_clt(boot)
     fig_sequential(seq)
+    fig_spend_robustness(h, robust)
 
     # second pass: the same figures with larger type for the slides
     main_fig, FIG = FIG, FIG / "slides"
     FIG.mkdir(exist_ok=True)
     ps.SLIDES = True
     fig_funnel(h); fig_posteriors(post); fig_decomposition(boot); fig_heterogeneity(logit)
-    fig_bootstrap_vs_clt(boot); fig_sequential(seq)
+    fig_bootstrap_vs_clt(boot); fig_sequential(seq); fig_spend_robustness(h, robust)
     ps.SLIDES, FIG = False, main_fig
 
     boot_json = {arm: {k: v for k, v in r.items() if k != "reps"} for arm, r in boot.items()}
     results = {"seed": SEED, "B": B, "M": M, "arms": arms, "balance_t": balance,
                "max_abs_balance_t": max(abs(v) for v in balance.values()),
-               "welch": welch, "type1": type1, "bootstrap": boot_json,
+               "welch": welch, "type1": type1, "multiple_tests": {k: v for k, v in multi.items() if k != "p"}, "spend_robustness": robust, "bootstrap": boot_json,
                "posterior": post, "posterior_comparisons": comps,
                "prior_sensitivity": sens,
                "logistic": {k: v for k, v in logit.items() if k not in ("cov",)},
@@ -650,6 +761,7 @@ def main():
              "buyer_spend": {a: np.round(np.sort(h.loc[(h.segment == a) & (h.spend > 0), "spend"].to_numpy()), 2).tolist()
                              for a in ps.ARMS},
              "foundations": found,
+             "multiple_tests": multi, "spend_robustness": robust,
              "logistic": {"names": logit["names"], "beta": logit["beta"], "pred": logit["pred"],
                           "channel_mean": {"web": float((h.channel == "Web").mean()),
                                            "multi": float((h.channel == "Multichannel").mean())}},

@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b0c0e'/%3E%3Ccircle cx='10' cy='16' r='3' fill='%238c8c8c'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23257de0'/%3E%3Ccircle cx='22' cy='16' r='3' fill='%23f47230'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/site.css?v=33">
+<link rel="stylesheet" href="assets/css/site.css?v=34">
 </head>
 <body>
 <nav class="nav" aria-label="Main">
@@ -83,20 +83,22 @@
 <section class="chapter slide alt" id="s4" data-title="No false alarms">
   <div class="wrap split">
     <div>
-      <p class="kicker">Not fooling ourselves · Type I error</p>
-      <h2 class="claim">Test enough things and something always looks "significant"</h2>
-      <p class="say">Try it: the button runs <b>20 fake experiments</b> in which nobody gets an email. We just split the no-email group in two at random. Any "significant" result is a <span class="hlo">false alarm</span>.</p>
-      <div class="controls" style="margin-top:18px"><button class="btn solid" id="aaRun" type="button">Run 20 fake experiments</button></div>
+      <p class="kicker">Not fooling ourselves · Type I error · multiple testing</p>
+      <h2 class="claim">Ask 20 questions, something looks "significant"</h2>
+      <p class="say">Try it: the button splits the no-email group in two <b>at random</b> and asks <b>20 different questions</b> of that one split: visits, buying, spending, by channel, area, new vs returning… Nobody got an email, so every "significant" answer is a <span class="hlo">false alarm</span>.</p>
+      <div class="controls" style="margin-top:18px"><button class="btn solid" id="aaRun" type="button">Split at random, ask 20 questions</button></div>
       <div class="proofs">
-        <div class="proof"><span class="ic warn">!</span><span id="aaText">Press the button. On average, about 1 in 20 fake tests passes the usual 5% bar just by luck.</span></div>
+        <div class="proof"><span class="ic warn">!</span><span id="aaText">Press the button. Each question alone has a 5% chance of a false alarm.</span></div>
+        <div class="proof"><span class="ic warn">!</span><span>Over <b id="mtSplits">–</b> random splits, <b id="mtFwer">–</b> produced at least one false alarm. The textbook <b id="mtInd">–</b> (1 − 0.95<sup>20</sup>) assumes independent tests; ours share the same customers, so they are linked and the real rate is lower, but still close to half.</span></div>
         <div class="proof"><span class="ic">✓</span><span>So we <b>fixed our two questions before looking</b>: each email against no email. Both pass with huge margins. "Men's beats women's on revenue" (p = <b id="pRevMW">–</b>) was not planned, so we do not claim it from this test; Finding 3 answers it properly.</span></div>
       </div>
       <details class="math"><summary>Show the statistics</summary><div class="body">
-        <p><b>Type I error:</b> rejecting H<sub>0</sub> when it is true. At level α = 0.05 this happens 5% of the time by design. In <b id="t1reps">–</b> computer-run fake experiments on our data, <b id="t1rate">–</b> were "significant".</p>
-        <p>With k independent tests, P(at least one false alarm) = 1 − 0.95<sup>k</sup> (complement rule): <span id="t1table"></span>.</p></div></details>
+        <p><b>Type I error:</b> rejecting H<sub>0</sub> when it is true. At level α = 0.05 this happens 5% of the time per test by design. In <b id="t1reps">–</b> computer-run single fake experiments, <b id="t1rate">–</b> were "significant"; across the 20 questions above, <b id="mtRate">–</b> of all tests were.</p>
+        <p><b>Family-wise error</b> = P(at least one false alarm among k tests). For <i>independent</i> tests it is 1 − 0.95<sup>k</sup> (complement rule): <span id="t1table"></span>. Tests on one dataset are correlated, so the true rate is lower (here <b id="mtFwer2">–</b> for k = 20), but it still grows fast with k.</p>
+        <p><b>Fixes:</b> pre-specify the hypotheses, or correct for the number of tests. Bonferroni (use α/k = 0.0025) cut the family-wise rate to <b id="mtBon">–</b> in our simulation. Our two planned tests would pass even Bonferroni (p = 1.2×10<sup>−7</sup> and 0.0011 &lt; 0.025).</p></div></details>
     </div>
-    <div><div class="fig" style="min-height:min(420px,52vh)"><svg id="aaPlot" aria-label="p-values of fake experiments"></svg></div>
-      <p class="note">Each dot is one fake experiment's p-value. Orange dots fall below 0.05: a false alarm at the usual bar. About 1 in 20 lands there even though nothing differs.</p></div>
+    <div><div class="fig" style="min-height:min(460px,56vh)"><svg id="aaPlot" aria-label="p-values of 20 questions asked of one random split"></svg></div>
+      <p class="note">Each row is one question asked of the same random split; the dot is its p-value. Orange dots fall below 0.05: a false alarm at the usual bar.</p></div>
   </div>
 </section>
 
@@ -104,7 +106,7 @@
 <section class="chapter slide" id="s5" data-title="Finding 2">
   <div class="wrap">
     <p class="kicker"><i>Finding 2</i> · Question 2 · the headline</p>
-    <h2 class="claim">More buyers, not bigger baskets</h2>
+    <h2 class="claim">More buyers, no clear change in spend per buyer</h2>
     <div class="split" style="margin-top:24px;align-items:start">
       <div>
         <p class="say" style="margin-top:0">Out of every <b>1,000</b> customers, about <b id="per0">–</b> bought without an email and <b id="per1">–</b> bought after the men's email. Each buyer spent about the same, <b id="bask">–</b>, either way.</p>
@@ -114,7 +116,7 @@
           <div class="tile good"><b id="tBuy">–</b><span>Buyers</span><small id="tBuyCI"></small></div><div class="op">×</div>
           <div class="tile flat"><b id="tBas">–</b><span>Basket</span><small id="tBasCI"></small></div>
         </div>
-        <div class="proofs"><div class="proof"><span class="ic">✓</span><span><b>Checked 10,000 times.</b> We rebuilt the experiment from the data 10,000 times by resampling customers. Buyers always rose; the basket stayed near 1× (no change). <span id="shareTxt"></span></span></div></div>
+        <div class="proofs"><div class="proof"><span class="ic">✓</span><span><b>Checked 10,000 times.</b> We rebuilt the experiment from the data 10,000 times by resampling customers. Buyers always rose; we found no clear evidence of a change in spend per buyer (the interval still allows a change of about ±20%). <span id="shareTxt"></span></span></div></div>
         <details class="math"><summary>Show the statistics</summary><div class="body">
           <p><b>Method: nonparametric bootstrap.</b> Revenue per customer μ = p · m (share who buy × mean spend per buyer), so μ<sub>T</sub>/μ<sub>C</sub> = (p<sub>T</sub>/p<sub>C</sub>)(m<sub>T</sub>/m<sub>C</sub>).</p>
           <p>For b = 1…B: draw n<sub>T</sub> customers with replacement from the email group and n<sub>C</sub> from control, then recompute all three ratios. The 95% CI is the 2.5% and 97.5% quantiles of the B replicates. There is no simple formula for the SE of a ratio of ratios; the bootstrap needs none.</p></div></details>
@@ -198,7 +200,7 @@
       <div class="panel"><h3>What this cannot tell us</h3>
         <div class="kv"><span>Only two weeks: we do not see repeat purchases or unsubscribes.</span></div>
         <div class="kv"><span>Spend is capped at $499 and starts at $29.99, so basket sizes are slightly squeezed.</span></div>
-        <div class="kv"><span>Only 578 buyers: "no basket effect" means no <i>large</i> one (±20%).</span></div>
+        <div class="kv"><span>Only 578 buyers: we found no clear change in spend per buyer, but a change of up to about ±20% cannot be ruled out.</span></div>
         <div class="kv"><span>One store in 2008; other stores and years may differ.</span></div></div>
     </div>
   </div>
@@ -211,7 +213,7 @@
     <h2 class="claim">Everything is checkable</h2>
     <div class="grid4" style="margin-top:26px">
       <div class="panel"><h3>Deep dive</h3><p class="small">The probability under this experiment: Binomial buyers, Bayes' rule, LLN, MLE vs moments, Cramér–Rao, power, MAP.</p><a class="btn sm solid" href="foundations.html">Open the deep dive</a></div>
-      <div class="panel"><h3>Run the real code</h3><p class="small">Our Python, the full dataset and all 50 unit tests run live in your browser.</p><a class="btn sm" href="lab.html#email">Open the Code Lab</a></div>
+      <div class="panel"><h3>Run the real code</h3><p class="small">Our Python, the full dataset and all 52 unit tests run live in your browser.</p><a class="btn sm" href="lab.html#email">Open the Code Lab</a></div>
       <div class="panel"><h3>Methods and Q&amp;A</h3><p class="small">Every concept with its formula, board derivation, function and unit test.</p><a class="btn sm" href="methods.html">Methods page</a></div>
       <div class="panel"><h3>Next mission</h3><p class="small">A 1918 law for concrete strength: nonlinear regression, splines, ridge and lasso.</p><a class="btn sm" href="concrete.html">Mission 02 · Concrete</a></div>
     </div>
@@ -221,9 +223,9 @@
 <nav class="slidenav" aria-label="Slides"><button type="button" id="prevS" aria-label="Previous">‹</button><span id="slideLab">1 / 9</span><button type="button" id="nextS" aria-label="Next">›</button></nav>
 
 <footer class="site"><div class="wrap"><span>Data: K. Hillstrom, MineThatData E-Mail Analytics Challenge (2008). Every chart is computed in your browser from the data.</span><a href="https://github.com/sahiljangra12/asda-final-project">Source on GitHub</a></div></footer>
-<script src="assets/js/core.js?v=33"></script>
-<script src="assets/js/email.js?v=33"></script>
-<script src="assets/js/talk.js?v=33"></script>
+<script src="assets/js/core.js?v=34"></script>
+<script src="assets/js/email.js?v=34"></script>
+<script src="assets/js/talk.js?v=34"></script>
 <script defer src="https://sahiljangra12.github.io/ask/ask.js" data-site="ASDA Final Project" data-claude="on"></script>
 </body>
 </html>

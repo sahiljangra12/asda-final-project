@@ -102,6 +102,64 @@
       "20": 0.6415140775914581
     }
   },
+  "multiple_tests": {
+    "labels": [
+      "Visited the site",
+      "Bought something",
+      "Spend",
+      "Spend, phone customers",
+      "Spend, web customers",
+      "Spend, multichannel customers",
+      "Spend, returning customers",
+      "Spend, new customers",
+      "Spend, urban customers",
+      "Spend, suburban customers",
+      "Spend, rural customers",
+      "Spend, past buyers of men's only",
+      "Spend, past buyers of women's only",
+      "Spend, past buyers of both",
+      "Bought, phone customers",
+      "Bought, web customers",
+      "Bought, multichannel customers",
+      "Bought, returning customers",
+      "Bought, new customers",
+      "Visited, recent customers (\u2264 3 months)"
+    ],
+    "splits": 1000,
+    "fwer": 0.469,
+    "fwer_independent": 0.6415140775914581,
+    "mean_false_alarms": 0.955,
+    "per_test_rate": 0.04775,
+    "bonferroni_fwer": 0.031
+  },
+  "spend_robustness": {
+    "Mens E-Mail": {
+      "all data": 0.7698271558945368,
+      "drop top 5 each": 0.7601330535996137,
+      "drop top 10 each": 0.7350154104730466,
+      "drop top 25 each": 0.6307086419987296,
+      "cap at $300": 0.704717466057253,
+      "cap at $200": 0.6105653724671432,
+      "cap at $100": 0.42312124656865435,
+      "buyers": 267.0
+    },
+    "Womens E-Mail": {
+      "all data": 0.4244122159365967,
+      "drop top 5 each": 0.4167682597557374,
+      "drop top 10 each": 0.4077554822661134,
+      "drop top 25 each": 0.3516153375327235,
+      "cap at $300": 0.40616210744065495,
+      "cap at $200": 0.35593340270963914,
+      "cap at $100": 0.22855175815699946,
+      "buyers": 189.0
+    },
+    "buyers_control": 122,
+    "top10_share_of_revenue": {
+      "No E-Mail": 0.28524560461248766,
+      "Mens E-Mail": 0.1556020136125699,
+      "Womens E-Mail": 0.18849940381394134
+    }
+  },
   "bootstrap": {
     "Mens E-Mail": {
       "diff": {

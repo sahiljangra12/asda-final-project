@@ -87,3 +87,19 @@ def test_foundations_probability_model(data):
     # power curve is increasing in n
     c = f["power"]["curve_mc"]
     assert all(x <= y + 1e-12 for x, y in zip(c, c[1:]))
+
+
+def test_many_hypotheses_on_one_split(data):
+    import numpy as np
+    m = ha.many_hypotheses(data, np.random.default_rng(1), splits=300, keep=5)
+    assert len(m["labels"]) == 20 and len(m["p"]) == 5
+    assert 0.03 < m["per_test_rate"] < 0.07                     # each test alone: about 5% false alarms
+    assert m["fwer"] < m["fwer_independent"]                     # shared data -> correlated tests -> fewer than 64%
+    assert m["bonferroni_fwer"] <= 0.06                          # Bonferroni controls the family-wise rate
+
+
+def test_spend_robustness_lift_survives(data):
+    r = ha.spend_robustness(data)
+    for arm in ("Mens E-Mail", "Womens E-Mail"):
+        assert all(v > 0 for k, v in r[arm].items() if k != "buyers")
+        assert r[arm]["drop top 10 each"] > 0.9 * r[arm]["all data"]

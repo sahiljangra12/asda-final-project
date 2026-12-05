@@ -57,20 +57,19 @@ const oneIn = p => { const k = 1 / p; if (k >= 1e6) return `1 in ${fmt(k / 1e6, 
       if (a !== CTRL) s += `<text x="${cx}" y="${H - m.b + 44}" text-anchor="middle" font-size="14" fill="${AC[a]}" font-weight="600">+${fmt(100 * (g.revenue / S.arms[CTRL].revenue - 1), 0)}% vs no email</text>`; });
     s += `<text x="${m.l}" y="18" font-size="13" fill="${COL.ink2}">Dollars per customer in two weeks</text>`; $("#revBars").innerHTML = s; });
 
-  /* ---------- 4 · fake experiments ---------- */
-  { const v = new Float64Array(A[CTRL].n); A[CTRL].spend.forEach((x, i) => v[i] = x); const idx = Array.from(v.keys()); let last = [], seed = 1, batches = 0, hit = 0;
-    const draw = () => chart($("#aaPlot"), (W, H) => { const L = Math.log10, F = frame(W, H, [-3.3, 0], [0, 21], { xticks: [-3, -2, L(.05), -1, 0], xfmt: v => v === 0 ? "1" : Math.abs(v - L(.05)) < .01 ? "0.05" : String(10 ** v), yticks: [], xlab: "p-value of each fake experiment (log scale)", m: { l: 16 } });
-      let s = F.svg + `<rect x="${F.X(-3.3)}" y="${F.m.t}" width="${F.X(L(.05)) - F.X(-3.3)}" height="${F.Y(0) - F.m.t}" fill="${COL.women}" opacity=".07"/>`;
-      s += `<line x1="${F.X(L(.05))}" x2="${F.X(L(.05))}" y1="${F.m.t}" y2="${F.Y(0)}" stroke="${COL.women}" stroke-width="2"/><text x="${F.X(L(.05)) - 6}" y="${F.m.t + 14}" text-anchor="end" font-size="12.5" fill="${COL.women}" font-weight="600">"significant" zone</text>`;
-      last.forEach((p, i) => s += `<circle cx="${F.X(Math.max(-3.3, L(p)))}" cy="${F.Y(i + 1)}" r="7" fill="${p < .05 ? COL.women : "#b9bec6"}"><title>p = ${fmt(p, 4)}</title></circle>`);
-      if (!last.length) s += `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="${COL.ink2}" font-size="15">Press “Run 20 fake experiments”</text>`;
+  /* ---------- 4 · multiple testing on one dataset (splits precomputed in Python, same seed) ---------- */
+  { const MT = D.multiple_tests, pct = x => fmt(100 * x, 0) + "%"; let cur = -1, seen = 0, hit = 0;
+    $("#mtSplits").textContent = MT.splits.toLocaleString(); $("#mtFwer").textContent = pct(MT.fwer); $("#mtFwer2").textContent = pct(MT.fwer);
+    $("#mtInd").textContent = pct(MT.fwer_independent); $("#mtBon").textContent = fmt(100 * MT.bonferroni_fwer, 1) + "%"; $("#mtRate").textContent = fmt(100 * MT.per_test_rate, 1) + "%";
+    const draw = () => chart($("#aaPlot"), (W, H) => { const L = Math.log10, lw = Math.min(250, W * .42), F = frame(W, H, [-3.3, 0], [0.4, 20.6], { xticks: [-3, -2, L(.05), -1, 0], xfmt: v => v === 0 ? "1" : Math.abs(v - L(.05)) < .01 ? "0.05" : String(10 ** v), yticks: [], xlab: "p-value (log scale)", m: { l: lw } });
+      let s = F.svg + `<rect x="${F.X(-3.3)}" y="${F.m.t}" width="${F.X(L(.05)) - F.X(-3.3)}" height="${F.Y(0.4) - F.m.t}" fill="${COL.women}" opacity=".07"/>`;
+      s += `<line x1="${F.X(L(.05))}" x2="${F.X(L(.05))}" y1="${F.m.t}" y2="${F.Y(0.4)}" stroke="${COL.women}" stroke-width="2"/><text x="${F.X(L(.05)) - 6}" y="${F.m.t + 12}" text-anchor="end" font-size="12" fill="${COL.women}" font-weight="600">"significant"</text>`;
+      MT.labels.forEach((lab, i) => { const y = F.Y(20 - i); s += `<text x="${lw - 10}" y="${y + 4}" text-anchor="end" font-size="${W < 600 ? 10.5 : 12.5}" fill="${COL.ink2}">${lab}</text><line x1="${F.X(-3.3)}" x2="${F.X(0)}" y1="${y}" y2="${y}" stroke="${COL.line}"/>`;
+        if (cur >= 0) { const p = MT.p[cur][i]; s += `<circle cx="${F.X(Math.max(-3.3, L(p)))}" cy="${y}" r="6.5" fill="${p < .05 ? COL.women : "#b9bec6"}"><title>${lab}: p = ${fmt(p, 4)}</title></circle>`; } });
+      if (cur < 0) s += `<text x="${(lw + W) / 2}" y="${F.m.t + 30}" text-anchor="middle" fill="${COL.ink2}" font-size="15">Press the button</text>`;
       $("#aaPlot").innerHTML = s; });
-    $("#aaRun").onclick = () => { const r = rngFrom(1000 + seed++); last = [];
-      for (let k = 0; k < 20; k++) { shuffle(idx, r); const h2 = idx.length >> 1; let s1 = 0, q1 = 0, s2 = 0, q2 = 0;
-        for (let i = 0; i < idx.length; i++) { const x = v[idx[i]]; if (i < h2) { s1 += x; q1 += x * x; } else { s2 += x; q2 += x * x; } }
-        const n1 = h2, n2 = idx.length - h2, m1 = s1 / n1, m2 = s2 / n2; last.push(welchFromStats(m1, (q1 - n1 * m1 * m1) / (n1 - 1), n1, m2, (q2 - n2 * m2 * m2) / (n2 - 1), n2).p); }
-      batches++; const k = last.filter(p => p < .05).length; if (k) hit++;
-      $("#aaText").innerHTML = `This run: <b>${k} of 20</b> fake experiments looked "significant", with no email involved at all. So far, ${hit} of ${batches} runs contained at least one false alarm. In theory that happens 64% of the time: 1 − 0.95<sup>20</sup>.`; draw(); };
+    $("#aaRun").onclick = () => { cur = (cur + 1) % MT.p.length; seen++; const k = MT.p[cur].filter(p => p < .05).length; if (k) hit++;
+      $("#aaText").innerHTML = `This split: <b>${k} of 20</b> questions look "significant", with no email involved at all.${seen > 1 ? ` So far ${hit} of ${seen} splits had at least one false alarm.` : ""}`; draw(); };
     draw(); }
 
   /* ---------- 5 · buyers × basket ---------- */

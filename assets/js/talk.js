@@ -15,6 +15,7 @@ const GLOSS = {
   "test statistic": "How many standard errors apart the two group averages are. Far from 0 = unlikely to be luck.",
   "Type I error": "A false alarm: concluding there is an effect when there is none. At the usual 5% bar it happens 1 time in 20 by design.",
   "logistic regression": "A model that turns a customer's profile into a chance (0-100%) of doing something, here buying.",
+  "multiple testing": "Asking many questions of the same data. Each has a 5% false-alarm chance, so together false alarms become likely.",
   "odds ratio": "How many times the odds of buying are multiplied by one feature. 2 = twice the odds, 1 = no change.",
   "maximum likelihood": "Choose the model numbers that make the data we actually saw as likely as possible.",
   "nonlinear regression": "Fitting a curved equation chosen from science (here Abrams' law) to the data, instead of a straight line.",
@@ -80,8 +81,8 @@ const SCREENS = {
     s1: ["Sahil", .75, "A shop emailed its old customers. We check: did the email bring in money, how, which email is better, and for whom.", ["randomized", "control group"]],
     s2: ["Sahil", .75, "A coin flip picked who got which email, so the three groups were the same kind of people. Any difference afterwards is because of the email.", ["randomized", "causal", "average"]],
     s3: ["Zimo", 1, "Customers who got an email spent more on average. The gap is far too big to be luck.", ["average", "test statistic", "p-value", "confidence interval"]],
-    s4: ["Zimo", .75, "Run enough tests and some look 'significant' by pure luck. So we fixed our two questions before looking at the data.", ["Type I error", "false alarm", "p-value"]],
-    s5: ["Sreekar", 1.5, "The email makes more people buy. The people who buy spend the same as before. So the extra money comes from extra buyers.", ["ratio", "bootstrap", "confidence interval"]],
+    s4: ["Zimo", .75, "Ask enough questions of the same data and some look 'significant' by pure luck. So we fixed our two questions before looking at the data.", ["Type I error", "false alarm", "multiple testing", "p-value"]],
+    s5: ["Sreekar", 1.5, "The email makes more people buy. We found no clear change in how much each buyer spends. So the extra money comes mainly from extra buyers.", ["ratio", "bootstrap", "confidence interval"]],
     s6: ["Feipeng Liu", 1, "We start with no opinion and update it as each customer's choice comes in. The men's email ends up ahead, almost certainly.", ["Bayesian", "prior", "posterior", "probability"]],
     s7: ["Shounak", 1, "A model turns a customer's profile into a chance of buying. The men's email raises it for everyone; the women's email does little for men's-wear buyers.", ["logistic regression", "odds ratio", "maximum likelihood"]],
     s8: ["Shounak", .75, "Three different methods agree and our starting belief does not change the answer. Advice: send the men's email.", ["causal", "bootstrap", "prior"]],
@@ -102,7 +103,7 @@ const SCREENS = {
     s2: [null, 0, "Each dot is one concrete cylinder crushed in a lab. Runnier mixes (to the right) are weaker.", ["MPa", "binder", "water / binder ratio"]],
     s3: [null, 0, "One equation with 8 numbers, built from engineering knowledge, explains most of the strength. Each extra 0.1 of water costs about a quarter of it.", ["nonlinear regression", "parameter", "R²"]],
     s4: [null, 0, "We check the model's mistakes. A straight line on raw strength makes impossible predictions; the equation's mistakes look like random noise.", ["residual", "log scale", "Cook's distance"]],
-    s5: [null, 0, "Swapping cement for slag makes concrete harden more slowly, but it catches up within a year. Fly ash stays weaker.", ["slag / fly ash", "parameter", "association"]],
+    s5: [null, 0, "Swapping cement for slag makes concrete harden more slowly, but it catches up within a year. With fly ash the model predicts lower strength at every age we observed.", ["slag / fly ash", "parameter", "association"]],
     s6: [null, 0, "A flexible model that can bend any way draws the same water curve as the 1918 law. It also shows concrete keeps hardening longer than the law says.", ["spline", "GAM", "smoothing"]],
     s7: [null, 0, "Like a fair exam: we hide some recipes, learn from the rest, and grade every model only on the hidden ones.", ["training set", "test set", "cross-validation"]],
     s8: [null, 0, "The 8-number law is nearly as accurate as a 44-term black box, and a person can understand it.", ["typical miss", "overfitting", "AIC / BIC"]],
@@ -160,6 +161,6 @@ if (PAGE !== "home") {
 if (PAGE === "home") { const el = document.getElementById("runshow"); if (el) {
   const mm = m => `${Math.floor(m)}:${String(Math.round((m % 1) * 60)).padStart(2, "0")}`; let acc = 0;
   el.innerHTML = `<tr><th>#</th><th>Screen</th><th>Speaker</th><th>Time</th><th>In simple words</th></tr>` + Object.entries(SCREENS.email).map(([id, [who, m, simple]], i) => { acc += m;
-    const title = { s1: "The question", s2: "A fair test", s3: "Both emails made money", s4: "No false alarms", s5: "More buyers, not bigger baskets", s6: "Men's email wins more buyers", s7: "For whom? (logistic)", s8: "Why trust it", s9: "Under the hood" }[id];
+    const title = { s1: "The question", s2: "A fair test", s3: "Both emails made money", s4: "No false alarms", s5: "More buyers, no clear change per buyer", s6: "Men's email wins more buyers", s7: "For whom? (logistic)", s8: "Why trust it", s9: "Under the hood" }[id];
     return `<tr><td>${i + 1}</td><td><a href="email.html#${id}">${title}</a></td><td><b>${who}</b></td><td>${mm(m)} <span class="note">(by ${mm(acc)})</span></td><td>${esc(simple)}</td></tr>`; }).join("") +
     `<tr><td></td><td colspan="2"><b>Questions</b></td><td>~4:00</td><td>Deep dive, Methods page, Code Lab and the concrete page are ready as backup.</td></tr>`; } }

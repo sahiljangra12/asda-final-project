@@ -1,0 +1,11 @@
+# Exact versions tested (Python 3.11, fresh venv, Dec 2026). Use: pip install -r requirements-lock.txt
+ipykernel==7.4.0
+jupyter==1.1.1
+matplotlib==3.11.2
+nbconvert==7.17.2
+notebook==7.6.6
+numpy==2.4.6
+pandas==3.1.2
+pytest==9.2.0
+scikit-learn==1.9.1
+scipy==1.17.1
