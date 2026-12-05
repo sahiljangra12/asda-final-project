@@ -27,12 +27,36 @@ Two analyses on two different datasets from the course collection, each built on
 | Code | `src/hillstrom_analysis.py` | `src/concrete_analysis.py` |
 | Output | `slides/Hillstrom_Presentation.pptx`, `interactive/hillstrom_explorer.html` | `report/report.pdf` |
 
+## Submission package (what is in the ZIP)
+
+| Required item | Where |
+|---|---|
+| Presentation slides + PDF backup | `slides/Hillstrom_Presentation.pptx` (speaker notes inside), `slides/Hillstrom_Presentation.pdf` |
+| Written report | `report/report.pdf` (source `report/report.tex`; every number comes from the generated `report/macros.tex`) |
+| Source code, both analyses | `src/hillstrom_analysis.py` (presentation), `src/concrete_analysis.py` (report), shared methods in `src/asda/stats_tools.py` |
+| Notebooks, both analyses | `notebooks/01_hillstrom_email_experiment.ipynb`, `notebooks/02_concrete_strength.ipynb` (saved with outputs) |
+| Interactive displays | the website (`index.html` and the pages it links; live at the URL above) and `interactive/hillstrom_explorer.html` (single file, opens offline) |
+| Tests | `tests/` (50 unit tests; `python -m pytest`) |
+| Data | `data/hillstrom.csv`, `data/concrete.csv` (sources in `data/SOURCES.md`) |
+
+**Team:** Sahil, Zimo, Feipeng Liu, Sreekar, Shounak
+
+## Software dependencies
+
+* Python ≥ 3.10 (tested with 3.11 and 3.13) and the packages in `requirements.txt`: numpy, scipy, pandas, matplotlib, scikit-learn (tests only), pytest, and jupyter (notebooks only).
+* Optional, only to rebuild the documents: a LaTeX distribution with `latexmk` (report) and Node.js ≥ 18 with `pptxgenjs` (deck).
+* Viewing the website offline needs only a browser; serve the folder so the pages can load their data files:
+  `python -m http.server 8000`, then open http://localhost:8000. The Code Lab page downloads Pyodide from a CDN, so it needs internet.
+
 ## Reproduce everything
 
 ```bash
+python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-python run_all.py          # both analyses, interactive page, tests (~2 min)
+python run_all.py          # both analyses, interactive page, all 50 tests (~6 min, mostly concrete CV)
 ```
+
+Or open the notebooks (`jupyter notebook notebooks/`) and run all cells: they call the same functions with the same seeds and print the numbers shown in the slides and the report.
 
 or step by step:
 
@@ -51,7 +75,7 @@ All random steps use fixed seeds (`SEED` at the top of each script), so every nu
 ## Layout
 
 ```
-index.html, email.html, concrete.html, lab.html, methods.html   the website (GitHub Pages)
+index.html, email.html, foundations.html, concrete.html, lab.html, methods.html   the website (GitHub Pages)
 assets/                   site CSS and JavaScript (core.js = maths, charts; one file per page)
 data/                     hillstrom.csv, concrete.csv (see data/SOURCES.md)
 src/asda/stats_tools.py   every statistical method, written from the course formulas
@@ -59,10 +83,11 @@ src/asda/plotstyle.py     shared figure style (fixed colours per experimental ar
 src/hillstrom_analysis.py analysis 1 (presentation)
 src/concrete_analysis.py  analysis 2 (report)
 src/build_interactive.py  builds the interactive explorer
+notebooks/                step-by-step notebooks for both analyses (outputs saved)
 tests/                    unit tests: methods vs scipy/scikit-learn and theoretical properties
 interactive/              explorer_template.html (source) + hillstrom_explorer.html (built)
 report/                   report.tex, macros.tex (generated), report.pdf
-slides/                   build_slides.js, Hillstrom_Presentation.pptx (speaker notes inside)
+slides/                   build_slides.js, Hillstrom_Presentation.pptx (speaker notes inside) + .pdf backup
 outputs/                  figures (report size + slides/ larger-type versions), results JSON
 ```
 
