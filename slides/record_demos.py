@@ -29,9 +29,10 @@ async def record(pw, name, sel, actions, tail=1.0):
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{start:.2f}", "-t", f"{dur:.2f}", "-i", str(raw),
                     "-vf", f"crop={w}:{h}:{x}:{y},fps=20", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "26", "-movflags", "+faststart", "-an", str(mp4)], check=True)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-sseof", "-0.3", "-i", str(mp4), "-frames:v", "1", str(OUT / f"{name}.png")], check=True)
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(mp4), "-vf",
-                    "fps=10,tpad=stop_mode=clone:stop_duration=2.5,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=bayer:bayer_scale=4",
-                    "-loop", "0", str(OUT / f"{name}.gif")], check=True)      # looping GIF: plays by itself in the deck
+    # looping GIF for the deck: it plays by itself. The finished picture is shown first (so a still copy, e.g. the PDF, looks right)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-t", "0.8", "-i", str(OUT / f"{name}.png"), "-i", str(mp4), "-filter_complex",
+                    "[0:v]fps=10,format=yuv420p[a];[1:v]fps=10,tpad=stop_mode=clone:stop_duration=2.5,format=yuv420p[b];[a][b]concat=n=2:v=1,split[x][y];"
+                    "[x]palettegen=max_colors=96[p];[y][p]paletteuse=dither=bayer:bayer_scale=4", "-loop", "0", str(OUT / f"{name}.gif")], check=True)
     print(name, f"{dur:.1f}s", f"{w}x{h}", f"{mp4.stat().st_size/1024:.0f} KB")
 
 async def main():
