@@ -147,11 +147,23 @@ function mslide(id, title, o) {
   s.addTable([[hdr("3  Assumption"), hdr("Holds in our data?")], ...o.assume.map(([x, y]) => [{ text: x, options: { bold: true } }, { text: y }])],
     { x: LX, y: ay, w: LW, colW: [1.95, 3.55], fontSize: 12, fontFace: THEME.bodyFontFace, color: S.text1, border: { type: "solid", pt: 0.75, color: "D9D9D9" }, margin: [3, 6, 3, 6], objectName: "g3 assumptions table" });
   let ry = 0.98;
-  if (o.video) { media(s, o.video, RX, ry, RW, o.imgH || 1.7, title); ry += (o.imgH || 1.7) + 0.27; }
-  else if (o.img) { picture(s, o.img, RX, ry, RW, o.imgH || 1.7, title); ry += (o.imgH || 1.7) + 0.12; }
+  const src = o.video ? CLIP(o.video + ".png") : SHOT(o.img), n = pres.slides.length;       // this slide is number n; its pop-out is n + 1
+  { const b = fs.readFileSync(src), pw = b.readUInt32BE(16), ph = b.readUInt32BE(20), ih = o.imgH || 1.7, k = Math.min(RW / pw, ih / ph);
+    s.addImage({ path: src, x: RX + (RW - pw * k) / 2, y: ry, w: pw * k, h: ph * k, hyperlink: { slide: n + 1, tooltip: "Click to enlarge" }, objectName: "thumbnail", altText: title });
+    tb(s, o.video ? "▶ click the picture: it opens large and plays" : "click the picture to enlarge", { x: RX, y: ry + ph * k + 0.02, w: RW, h: 0.2, fontSize: 9, color: "5C5C5C", align: "center" });
+    ry += ih + 0.27; }
   label(s, "4  RESULT", RX, ry, RW, "g4 result label");
   tb(s, o.results.map((t, i) => ({ text: t, options: { bullet: true, breakLine: i < o.results.length - 1 } })), { x: RX, y: ry + 0.26, w: RW, h: 5.05 - ry - 0.26, fontSize: 12.5, paraSpaceAfter: 6, objectName: "g4 result text" });
-  who(s, id); return s; }
+  who(s, id);
+  // hidden pop-out slide right after: the picture or demo clip, large. Reached only by clicking the thumbnail; → continues the talk.
+  { const pop = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Talk" });
+    pop.addText(title, { placeholder: "title" });
+    const b = fs.readFileSync(src), pw = b.readUInt32BE(16), ph = b.readUInt32BE(20), AW = 8.6, AH = 3.85, k = Math.min(AW / pw, AH / ph), ww = pw * k, hh = ph * k, x = 0.5 + (9.0 - ww) / 2;
+    if (o.video) pop.addMedia({ type: "video", path: CLIP(o.video + ".mp4"), cover: "image/png;base64," + b.toString("base64"), x, y: 0.98, w: ww, h: hh, objectName: "clip " + o.video });
+    else pop.addImage({ path: src, x, y: 0.98, w: ww, h: hh, objectName: "popout picture", altText: title });
+    tb(pop, o.video ? "Demo clip (plays automatically; click it to replay).  Press → to continue." : "Press → to continue.", { x: 0.5, y: 4.9, w: 9.0, h: 0.25, fontSize: 11, color: "5C5C5C", align: "center", objectName: "popout caption" });
+    pop.addNotes("Pop-out of the previous slide's picture. Hidden slide: shown only when the thumbnail is clicked. Press → to go on to the next slide."); }
+  return s; }
 
 // s1 · research question, notation, methods
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Talk" });
