@@ -31,7 +31,7 @@ Two analyses on two different datasets from the course collection, each built on
 
 | Required item | Where |
 |---|---|
-| Presentation slides + PDF backup | `slides/Hillstrom_Presentation.pptx` (16 slides: title, 9 talk slides, 6 backup; speaker notes inside), `slides/Hillstrom_Presentation.pdf` |
+| Presentation slides + PDF backup | `slides/Hillstrom_Presentation.pptx` (14 slides: title, 9 talk slides with formulation, assumptions and results, 4 backup; speaker notes inside), `slides/Hillstrom_Presentation.pdf` |
 | Written report | `report/report.pdf` (source `report/report.tex`; every number comes from the generated `report/macros.tex`) |
 | One-command reproduction | `run_all.py` (runs everything and verifies the headline numbers) |
 | Source code, both analyses | `src/hillstrom_analysis.py` (presentation), `src/concrete_analysis.py` (report), shared methods in `src/asda/stats_tools.py` |
