@@ -121,6 +121,8 @@ const oneIn = p => { const k = 1 / p; if (k >= 1e6) return `1 in ${fmt(k / 1e6, 
     const P = (g, a) => LG.pred.find(o => o.group === g && o.arm === a).p;
     $("#lgM1").textContent = "×" + fmt(P("Men's only", MEN) / P("Men's only", CTRL), 1); $("#lgW1").textContent = "×" + fmt(P("Men's only", WOM) / P("Men's only", CTRL), 1);
     const C = Object.fromEntries(R.logistic.coef.map(c => [c.term, c])); $("#orRec").textContent = fmt(C["recency (months)"].odds_ratio, 2);
+    { const H = R.logistic_holdout, pc = (x, d = 1) => fmt(100 * x, d) + "%"; $("#hoN").textContent = H.n_test.toLocaleString(); $("#hoB").textContent = H.buyers_test; $("#hoAcc").textContent = pc(H.accuracy_model, 2);
+      $("#hoLL").textContent = fmt(H.logloss_model, 4); $("#hoLL0").textContent = fmt(H.logloss_baseline, 4); $("#hoAuc").textContent = fmt(H.auc_model, 2); $("#hoRec").textContent = pc(H.top10_recall, 0); $("#hoPrec").textContent = pc(H.top10_precision); $("#hoLift").textContent = fmt(H.top10_lift, 1); }
     $("#aic0").textContent = fmt(R.logistic.aic["no interactions"], 1); $("#aic1").textContent = fmt(R.logistic.aic["with interactions"], 1);
     $("#orTab").innerHTML = `<div class="scroll"><table><tr><th>Term</th><th>β̂</th><th>SE</th><th>Odds ratio (95% CI)</th></tr>` + R.logistic.coef.map(c => `<tr><td>${esc(c.term)}</td><td>${fmt(c.beta, 3)}</td><td>${fmt(c.se, 3)}</td><td>${fmt(c.odds_ratio, 2)} (${fmt(c.or_lo, 2)}–${fmt(c.or_hi, 2)})</td></tr>`).join("") + `</table></div>`;
     const sP = seg($("#lgPast"), [["Men's only", "Men's only"], ["Women's only", "Women's only"], ["Both", "Both"]], "Men's only", draw);

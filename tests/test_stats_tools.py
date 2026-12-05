@@ -343,3 +343,20 @@ def test_beta_map_between_mle_and_prior_mode():
     # 3 heads in 3 flips: MLE = 1, MAP with Beta(5, 5) prior is pulled toward 1/2
     a, b = st.beta_posterior(3, 3, 5, 5)
     assert 0.5 < st.beta_map(a, b) < 1.0
+
+
+def test_auc_and_log_loss_match_sklearn():
+    from sklearn.metrics import roc_auc_score, log_loss as sk_ll
+    rng = np.random.default_rng(21)
+    p = rng.uniform(0.01, 0.6, 3000)
+    y = (rng.uniform(size=3000) < p).astype(float)
+    assert np.isclose(st.auc_score(y, p), roc_auc_score(y, p))
+    assert np.isclose(st.log_loss(y, p), sk_ll(y, p))
+    assert np.isclose(st.auc_score(y, np.full(3000, 0.3)), 0.5)      # a constant prediction cannot rank
+
+
+def test_precision_recall_at_top():
+    y = np.array([1, 0, 1, 0, 0, 0, 0, 0, 0, 0.0])
+    p = np.array([.9, .8, .1, .2, .3, .1, .1, .1, .1, .1])
+    prec, rec = st.precision_recall_at_top(y, p, share=0.2)
+    assert prec == 0.5 and rec == 0.5

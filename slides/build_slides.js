@@ -35,7 +35,7 @@ const HEX = THEME.colors;
 const pres = new pptxgen();
 pres.layout = "LAYOUT_16x9";               // 10 x 5.625 in
 pres.theme = { headFontFace: THEME.headFontFace, bodyFontFace: THEME.bodyFontFace };
-pres.title = "More buyers, no clear change in spend per buyer";
+pres.title = "Do marketing emails make money? Group 10";
 pres.author = "Sahil and team";
 const S = pres.SchemeColor;
 
@@ -87,7 +87,7 @@ function simpleBox(slide, id, x, y, w, h) {
   slide.addShape(pres.shapes.RECTANGLE, { x, y, w, h, fill: { color: "FFF8E6" }, line: { color: "FFF8E6" }, objectName: "simple words box" });
   slide.addShape(pres.shapes.RECTANGLE, { x, y, w: 0.06, h, fill: { color: "E8A317" }, line: { color: "E8A317" }, objectName: "simple words bar" });
   tb(slide, [{ text: "IN SIMPLE WORDS", options: { bold: true, fontSize: 9.5, color: "8A5D00", charSpacing: 2, breakLine: true } },
-    { text: TALK[id][2], options: { fontSize: 13 } }], { x: x + 0.2, y: y + 0.1, w: w - 0.3, h: h - 0.15, paraSpaceAfter: 3 });
+    { text: TALK[id][2], options: { fontSize: TALK[id][2].length > 150 ? 11.5 : 13 } }], { x: x + 0.2, y: y + 0.1, w: w - 0.3, h: h - 0.15, paraSpaceAfter: 3 });
 }
 function proofs(slide, items, x, y, w, h, fs_ = 12.5) {
   tb(slide, items.map((t, i) => ({ text: t, options: { bullet: { code: "2713" }, breakLine: i < items.length - 1 } })), { x, y, w, h, fontSize: fs_, paraSpaceAfter: 6, color: "2B2B2B" });
@@ -106,6 +106,15 @@ function screen(id, title, kick, opts) {
 
 let s;
 pres.addSection({ title: "Talk" });
+// title slide
+s = pres.addSlide({ masterName: "DARK_TITLE", sectionTitle: "Talk" });
+s.addText("Do marketing emails make money?", { placeholder: "title" });
+s.addText([{ text: "A randomized experiment on 64,000 customers", options: { breakLine: true, fontSize: 18, color: "FFFFFF" } },
+  { text: " ", options: { breakLine: true, fontSize: 8 } },
+  { text: "Group 10 · Sahil · Zimo · Feipeng Liu · Sreekar · Shounak", options: { breakLine: true, fontSize: 15, bold: true, color: "FFFFFF" } },
+  { text: "EN.553.413/613 Applied Statistics and Data Science I · Prof. Suryanarayana Maddu", options: { breakLine: true, fontSize: 13 } },
+  { text: "Johns Hopkins University · Final project presentation · December 7, 2026", options: { fontSize: 13 } }], { placeholder: "body" });
+note(s, "Sahil", "Good afternoon. We are Group 10: Sahil, Zimo, Feipeng, Sreekar and Shounak. Our question: do marketing emails make money, and how? (10 seconds, then next slide.)");
 // s1 · the question
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Talk" });
 s.addText("Do marketing emails make money? How?", { placeholder: "title" });
@@ -115,10 +124,10 @@ tb(s, [{ text: "Q1  Does an email raise sales?", options: { bold: true, breakLin
   { text: "Q2  How? More people buying, or buyers spending more?", options: { bold: true, breakLine: true } },
   { text: "Q3  Which email turns more customers into buyers?", options: { bold: true, breakLine: true } },
   { text: "Q4  For whom does each email work?", options: { bold: true } }], { x: 0.5, y: 2.3, w: 5.6, h: 1.55, fontSize: 13.5, paraSpaceAfter: 6 });
-tb(s, "Sahil · Zimo · Feipeng Liu · Sreekar · Shounak\nEN.553.413/613 Applied Statistics and Data Science I · December 2026", { x: 0.5, y: 3.95, w: 5.6, h: 0.8, fontSize: 11, color: "5C5C5C" });
+tb(s, "Data: K. Hillstrom, MineThatData E-Mail Analytics Challenge (2008). One row = one customer; outcomes over two weeks: visit, purchase, dollars spent.", { x: 0.5, y: 3.95, w: 5.6, h: 0.8, fontSize: 11, color: "5C5C5C" });
 picture(s, "s1", 6.35, 1.2, 3.15, 3.65, "Every customer as a dot; coloured = bought");
 footer(s, "s1");
-speak(s, "s1", "Each dot on the right is one customer; the coloured ones bought something in the two weeks after the email. We answer three questions with three methods from class.");
+speak(s, "s1", "Each dot on the right is one customer; the coloured ones bought something in the two weeks after the email. We answer four questions with three concepts from class: testing with the bootstrap, Bayesian updating, and logistic regression.");
 
 // s2 · fair test
 s = screen("s2", "A coin flip decided who got which email", "Why we can trust the answer", { img: "s2", proofs: [
@@ -143,11 +152,11 @@ speak(s, "s4", "On the website we press the button live: it splits the no-email 
 
 // s5 · more buyers
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Talk" });
-s.addText("More buyers, no clear change per buyer", { placeholder: "title" }); kicker(s, "Finding 2 · Question 2 · the headline · bootstrap");
+s.addText("More buyers; spend per buyer looks similar", { placeholder: "title" }); kicker(s, "Finding 2 · Question 2 · the headline · bootstrap");
 simpleBox(s, "s5", 0.5, 1.3, 4.0, 1.12);
 proofs(s, [`Out of every 1,000 customers: ${(1000 * C0.conv_rate).toFixed(1)} buy with no email, ${(1000 * M.conv_rate).toFixed(1)} after the men's email`,
-  `Each buyer spends about the same: $${C0.basket.toFixed(0)} vs $${M.basket.toFixed(0)}`,
-  `Rebuilt 10,000 times by resampling customers: buyers always up; no clear change in spend per buyer`], 0.5, 2.55, 4.0, 2.3);
+  `Spend per buyer looks similar: $${C0.basket.toFixed(0)} vs $${M.basket.toFixed(0)} (the buyers are not the same people, so this is not proof of no change)`,
+  `Rebuilt 10,000 times by resampling customers: buyers always up; spend-per-buyer ratio ≈ 1× (CI allows ±20%)`], 0.5, 2.55, 4.0, 2.3);
 picture(s, "s5_tiles", 4.75, 1.3, 4.75, 1.6, "Revenue = buyers × basket");
 [[C0, "No email", HEX.accent3], [M, "Men's email", HEX.accent1]].forEach(([a, lab, col], k) => { const x0 = 4.85 + k * 2.4, y0 = 3.05;
   tb(s, `${lab}: ${(1000 * a.conv_rate).toFixed(1)} of 1,000 buy`, { x: x0, y: y0, w: 2.3, h: 0.25, fontSize: 10, bold: true });
@@ -176,59 +185,21 @@ speak(s, "s7", "Logistic regression turns a profile into a chance of buying. On 
 // s8 · why trust it
 s = screen("s8", "Four reasons to trust the result", "Why you can believe this", { wide: true, img: "s8", imgH: 1.85, proofs: [
   "Advice: send the men's email widely. Limits: only two weeks; spend is capped at $499; 578 buyers, so we can rule out only a large change in spend per buyer; one store in 2008."] });
-speak(s, "s8", `Randomized, three methods agree, our shortcut holds (bootstrap error $${bM.diff.se_boot.toFixed(3)} vs Welch formula $${bM.welch_se.toFixed(3)}), and the starting belief doesn't matter.`, "Backup slides after the thank-you have every table, the code map and the three board derivations.");
+speak(s, "s8", `Randomized, three methods agree, our shortcut holds (bootstrap error $${bM.diff.se_boot.toFixed(3)} vs Welch formula $${bM.welch_se.toFixed(3)}), and the starting belief doesn't matter.`, "Backup slides after the last slide have the test table, Bayesian table, logistic model check, big-order check, limits and the code map. Board derivations.");
 
 // s9 · under the hood
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Talk" });
-s.addText("Everything is checkable", { placeholder: "title" }); kicker(s, "For the curious and for Q&A");
+s.addText("Everything is checkable · Questions?", { placeholder: "title" }); kicker(s, "Thank you · live site: sahiljangra12.github.io/asda-final-project");
 simpleBox(s, "s9", 0.5, 1.3, 9.0, 0.6);
-[["Run the real code", "Our Python, the full data and all 52 unit tests run live in the browser (Code Lab).", "lab.html"], ["Methods and Q&A", "Every concept: formula, board derivation, function and unit test.", "methods.html"], ["Report dataset", "Concrete strength: nonlinear regression, splines, ridge and lasso.", "concrete.html"]].forEach(([h, t, u], k) => { const x = 0.5 + k * 3.05;
+[["Run the real code", "Our Python, the full data and all 55 unit tests run live in the browser (Code Lab).", "lab.html"], ["Methods and Q&A", "Every concept: formula, board derivation, function and unit test.", "methods.html"], ["Report dataset", "Concrete strength: nonlinear regression, splines, ridge and lasso.", "concrete.html"]].forEach(([h, t, u], k) => { const x = 0.5 + k * 3.05;
   s.addShape(pres.shapes.RECTANGLE, { x, y: 2.15, w: 2.85, h: 2.45, fill: { color: HEX.lt2 }, line: { color: "E3E3E3" }, objectName: h });
   tb(s, h, { x: x + 0.2, y: 2.3, w: 2.45, h: 0.4, fontSize: 16, bold: true, fontFace: THEME.headFontFace });
   tb(s, t, { x: x + 0.2, y: 2.8, w: 2.45, h: 1.1, fontSize: 12.5 });
   tb(s, [{ text: "Open " + u, options: { hyperlink: { url: SITE.replace("email.html", u) }, color: HEX.accent1, bold: true } }], { x: x + 0.2, y: 4.05, w: 2.45, h: 0.35, fontSize: 12 }); });
 footer(s, "s9");
-speak(s, "s9", "Thank you. We are happy to open any function or run any test.", "python -m pytest runs all 52 tests; run_all.py reproduces every number.");
-
-// thank-you
-s = pres.addSlide({ masterName: "DARK_TITLE", sectionTitle: "Talk" });
-s.addText("Emails create buyers; they do not grow baskets", { placeholder: "title" });
-s.addText([{ text: "Questions?", options: { breakLine: true, fontSize: 20, bold: true } }, { text: "Live site: sahiljangra12.github.io/asda-final-project", options: { fontSize: 13, hyperlink: { url: "https://sahiljangra12.github.io/asda-final-project/" } } }], { placeholder: "body" });
-note(s, "Shounak", "Invite questions. Backup slides follow: technical tables, code map, board derivations.");
+speak(s, "s9", "Thank you. We are happy to open any function or run any test.", "python -m pytest runs all 55 tests; run_all.py reproduces every number.");
 
 pres.addSection({ title: "Backup: technical detail" });
-// ---------- 2. data + question ----------
-s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Backup: technical detail" });
-s.addText("A clean experiment with a messy outcome", { placeholder: "title" });
-kicker(s, "64,000 past customers, randomized 1:1:1, followed for two weeks");
-stat(s, 0.5, 1.4, 2.85, pct(C0.conv_rate), `No email: ${C0.conversions} of ${C0.n.toLocaleString()} bought`, HEX.accent3);
-stat(s, 3.575, 1.4, 2.85, pct(M.conv_rate), `Men's email: ${M.conversions} of ${M.n.toLocaleString()} bought`, HEX.accent1);
-stat(s, 6.65, 1.4, 2.85, pct(W.conv_rate), `Women's email: ${W.conversions} of ${W.n.toLocaleString()} bought`, HEX.accent2);
-tb(s, "Research questions", { x: 0.5, y: 2.7, w: 4.3, h: 0.35, fontSize: 16, bold: true, fontFace: THEME.headFontFace });
-tb(s, [
-  { text: "Q1  Does each email raise revenue per customer?", options: { breakLine: true } },
-  { text: "Q2  Is the lift from more buyers or bigger baskets?", options: { breakLine: true } },
-  { text: "Q3  Which email turns more customers into buyers?", options: { breakLine: true } },
-  { text: "Q4  For whom does each email work?" },
-], { x: 0.5, y: 3.1, w: 4.3, h: 1.9, fontSize: 14, paraSpaceAfter: 8 });
-tb(s, "Why it is hard", { x: 5.2, y: 2.7, w: 4.3, h: 0.35, fontSize: 16, bold: true, fontFace: THEME.headFontFace });
-tb(s, [
-  { text: `Over 98.7% of customers spend $0 in every arm`, options: { bullet: true, breakLine: true } },
-  { text: `Spend has a floor ($29.99) and a cap ($499)`, options: { bullet: true, breakLine: true } },
-  { text: `Only ${C0.conversions + M.conversions + W.conversions} buyers in total: basket sizes are noisy`, options: { bullet: true, breakLine: true } },
-  { text: `Randomization checks out: largest |T| over 10 covariate tests = ${R.max_abs_balance_t.toFixed(2)}`, options: { bullet: true } },
-], { x: 5.2, y: 3.1, w: 4.3, h: 1.9, fontSize: 14, paraSpaceAfter: 6 });
-note(s, "Sahil", "Unit of observation: one customer. Treatment: segment (randomized). Outcomes over two weeks: visit, conversion, spend. Spend is extremely zero-inflated and right-skewed, with a minimum purchase of $29.99 and a cap at $499. Randomization worked: Welch t-statistics comparing recency, history, newbie and past men's/women's purchases across arms are all below 1 in absolute value.");
-
-// ---------- 3. data understanding figure ----------
-s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Backup: technical detail" });
-s.addText("Emails lift purchases; no clear change in spend per buyer", { placeholder: "title" });
-kicker(s, "Sample means with 95% confidence intervals (CLT), by randomized arm");
-fig(s, "H1_funnel.png", 0.5, 1.4, 9.0, 3.317, "Funnel by arm");
-tb(s, `Revenue per customer: ${usd(C0.revenue_per_customer)} (control), ${usd(M.revenue_per_customer)} (men's), ${usd(W.revenue_per_customer)} (women's). Mean spend per buyer: $${C0.basket.toFixed(0)}, $${M.basket.toFixed(0)}, $${W.basket.toFixed(0)}.`,
-  { x: 0.5, y: 4.3, w: 9.0, h: 0.7, fontSize: 14 });
-note(s, "Zimo", "Bars are sample means with 95% intervals from the CLT. Both emails lift each stage of the funnel. But the mean spend among buyers is about the same in every arm, which motivates Q2: where does the revenue lift come from?");
-
 // =====================================================================
 
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Backup: technical detail" });
@@ -241,7 +212,7 @@ s.addTable([hdr, row("Men's vs control", wMC), row("Women's vs control", wWC), r
 s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 0.5, y: 3.4, w: 4.3, h: 1.6, fill: { color: HEX.lt2 }, line: { color: HEX.lt2 }, rectRadius: 0.08, objectName: "formula card" });
 tb(s, [{ text: "The test statistic", options: { bold: true, breakLine: true } },
   { text: "T = (X̄_T − X̄_C) / √(S_T²/n_T + S_C²/n_C)", options: { breakLine: true } },
-  { text: "With n ≈ 21,000 per arm the CLT makes T ≈ N(0,1) under H0, even though spend is 99% zeros (checked by bootstrap: see 'Checking our own assumptions')." }],
+  { text: "With n ≈ 21,000 per arm the CLT makes T ≈ N(0,1) under H0, even though spend is 99% zeros (checked: the bootstrap SE matches the formula SE within 2%)." }],
   { x: 0.7, y: 3.5, w: 3.95, h: 1.45, fontSize: 13, paraSpaceAfter: 4 });
 s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 5.2, y: 3.4, w: 4.3, h: 1.6, fill: { color: "FDECE3" }, line: { color: "FDECE3" }, rectRadius: 0.08, objectName: "p-hacking card" });
 tb(s, [{ text: "Type I error", options: { bold: true, breakLine: true } },
@@ -269,33 +240,15 @@ s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Backup: technical deta
 s.addText("Logistic regression: who buys, and for whom", { placeholder: "title" });
 kicker(s, "P(buy | x) = 1 / (1 + e^(−xᵀβ)); MLE by Newton–Raphson; odds ratios e^β with 95% CIs");
 fig(s, "H5_heterogeneity.png", 0.4, 1.4, 5.6, 2.37, "Predicted chance of buying by group and email");
+const HO = R.logistic_holdout;
 const orRows = ["men's email", "women's email", "new customer", "log(1 + past spend)", "recency (months)", "women's email x men's only"].map(t => { const c = lgc(t); return [t, `${c.odds_ratio.toFixed(2)} (${c.or_lo.toFixed(2)}–${c.or_hi.toFixed(2)})`]; });
 s.addTable([[{ text: "Term", options: { bold: true } }, { text: "Odds ratio (95% CI)", options: { bold: true } }], ...orRows],
   { x: 6.2, y: 1.45, w: 3.3, colW: [1.75, 1.55], fontSize: 10.5, fontFace: THEME.bodyFontFace, color: S.text1, border: { type: "solid", pt: 0.5, color: "E3E3E3" }, objectName: "odds ratio table" });
-tb(s, `Baseline: bought both, no email, phone. AIC ${LG.aic["no interactions"].toFixed(1)} without and ${LG.aic["with interactions"].toFixed(1)} with email × group interactions.`, { x: 0.5, y: 4.0, w: 9, h: 0.6, fontSize: 12 });
-note(s, "Shounak", "Bernoulli likelihood; log-odds linear in the features; no closed form, so Newton–Raphson: beta <- beta + (X'WX)^-1 X'(y - p). At the MLE the score X'(y - p) = 0, which also means the average fitted probability equals the observed buying rate. Group predictions switch each customer's email on and off and average their predicted probabilities.");
+tb(s, [{ text: `Baseline: bought both, no email, phone. AIC ${LG.aic["no interactions"].toFixed(1)} without and ${LG.aic["with interactions"].toFixed(1)} with email × group interactions.`, options: { breakLine: true } },
+  { text: `Held-out check (fit on 70%, test on ${HO.n_test.toLocaleString()} customers): accuracy ${(100 * HO.accuracy_model).toFixed(1)}% = baseline "nobody buys" (buying is rare, so accuracy is uninformative). Log-loss ${HO.logloss_model.toFixed(4)} vs ${HO.logloss_baseline.toFixed(4)}; AUC ${HO.auc_model.toFixed(2)} vs 0.5; top 10% of scores hold ${Math.round(100 * HO.top10_recall)}% of buyers (precision ${(100 * HO.top10_precision).toFixed(1)}%, ${HO.top10_lift.toFixed(1)}× base rate). We use the model to explain, not to forecast individuals.` }], { x: 0.5, y: 3.95, w: 9, h: 1.2, fontSize: 11, paraSpaceAfter: 4 });
+note(s, "Shounak", "Bernoulli likelihood; log-odds linear in the features; no closed form, so Newton–Raphson: beta <- beta + (X'WX)^-1 X'(y - p). At the MLE the score X'(y - p) = 0, which also means the average fitted probability equals the observed buying rate. Group predictions switch each customer's email on and off and average their predicted probabilities. Feipeng's check: on a 30% test set the model ties the nobody-buys baseline on accuracy (99.1%) because buying is rare, but beats it on log-loss, AUC and precision/recall of the top 10%.");
 
 // =====================================================================
-
-s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Backup: technical detail" });
-s.addText("The bootstrap splits the lift: mostly more buyers", { placeholder: "title" });
-kicker(s, `μ = p·m, so μT/μC = (pT/pC)·(mT/mC); B = ${R.B.toLocaleString()} resamples of each arm, percentile 95% CIs`);
-fig(s, "H4_decomposition.png", 0.5, 1.4, 5.6, 1.666, "Revenue decomposition");
-stat(s, 6.6, 1.4, 2.9, Math.abs(bM.buyer_share.obs - 1) < 0.05 ? "≈100%" : `${(100 * bM.buyer_share.obs).toFixed(0)}%`, `of the men's email's log-lift is from more buyers (95% CI ${(100 * bM.buyer_share.lo).toFixed(0)}–${(100 * bM.buyer_share.hi).toFixed(0)}%)`, HEX.accent1);
-stat(s, 6.6, 2.6, 2.9, `${(100 * bW.buyer_share.obs).toFixed(0)}%`, `for the women's email (95% CI ${(100 * bW.buyer_share.lo).toFixed(0)}–${(100 * bW.buyer_share.hi).toFixed(0)}%)`, HEX.accent2);
-tb(s, `Basket ratios ${bM.basket_ratio.obs.toFixed(2)} and ${bW.basket_ratio.obs.toFixed(2)}: both CIs include 1. Why the bootstrap: no simple formula gives the SE of a ratio of ratios.`,
-  { x: 6.6, y: 3.8, w: 2.9, h: 1.25, fontSize: 12 });
-note(s, "Sreekar", "Revenue per customer is conversion probability times mean spend per buyer, so the revenue ratio factors exactly into a buyer ratio times a basket ratio. Taking logs makes it additive. The sampling distribution of these ratios has no easy closed form, so we use the nonparametric bootstrap: resample each arm with replacement, keeping arm sizes fixed as in the randomized design, recompute all three ratios on the same resample, and take percentiles. Result: the basket effect is indistinguishable from 1; essentially the whole lift comes from more people buying.");
-
-// ---------- validation ----------
-s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Backup: technical detail" });
-s.addText("Checking our own assumptions", { placeholder: "title" });
-kicker(s, "Does the CLT really hold for spend that is 99% zeros? Bootstrap SE vs the analytic SE");
-fig(s, "H6_bootstrap_vs_clt.png", 0.8, 1.4, 8.4, 2.859, "Bootstrap vs CLT");
-tb(s, `Men's: bootstrap SE ${bM.diff.se_boot.toFixed(3)} vs formula ${bM.welch_se.toFixed(3)}. Women's: ${bW.diff.se_boot.toFixed(3)} vs ${bW.welch_se.toFixed(3)}. Agreement within 2%: the normal approximation behind T is safe here.`,
-  { x: 0.5, y: 4.45, w: 9.0, h: 0.7, fontSize: 14 });
-note(s, "Sreekar", "A sanity check that links two concepts. If the CLT approximation were poor, the bootstrap distribution of the mean difference would be skewed and its SE would differ from Welch's. They match closely, so the tests are trustworthy. Our code also has 52 unit tests: for example, our test statistic matches scipy, our Beta update gives the same answer sequentially and in one batch, and the revenue identity holds exactly.");
-
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Backup: technical detail" });
 s.addText("Do a few big orders drive the lift? No", { placeholder: "title" });
 kicker(s, "Spend is 99% zeros with a $499 cap; recompute the lift after dropping or capping the biggest orders");
@@ -316,7 +269,7 @@ const col2 = (x, head, items, fill) => {
 };
 col2(0.5, "Established (randomized)", [
   `Both emails raise revenue per customer (p ≤ ${sci(wWC.p)})`,
-  `The lift comes from more buyers; basket size shows no detectable change`,
+  `The lift comes mainly from more buyers; spend per buyer looks similar`,
   `The men's email converts more than the women's (P > 0.999), but the revenue gap is not significant`,
   `Two-week effect: ${usd(wMC.diff)} (men's) and ${usd(wWC.diff)} (women's) per customer emailed`], "EAF2FC");
 col2(5.15, "Limits", [
@@ -342,78 +295,8 @@ const code = [
 ];
 s.addTable(code.map((r, i) => r.map(t => ({ text: t, options: i === 0 ? { bold: true, color: "FFFFFF", fill: { color: HEX.dk1 } } : {} }))),
   { x: 0.5, y: 1.2, w: 9, colW: [2.6, 3.3, 3.1], fontSize: 12, fontFace: THEME.bodyFontFace, color: S.text1, border: { type: "solid", pt: 0.5, color: "E3E3E3" }, rowH: 0.4, objectName: "code map" });
-tb(s, "Reproduce everything: python src/hillstrom_analysis.py (seed 20261207) · python -m pytest (52 tests)", { x: 0.5, y: 4.75, w: 9, h: 0.35, fontSize: 12, color: "5C5C5C" });
+tb(s, "Reproduce everything: python src/hillstrom_analysis.py (seed 20261207) · python -m pytest (55 tests)", { x: 0.5, y: 4.75, w: 9, h: 0.35, fontSize: 12, color: "5C5C5C" });
 note(s, "All", "If asked to find a function: every statistical method is a short, commented function in stats_tools.py, written from the course formulas, and each has a test comparing it with scipy or with a property from lecture.");
-
-s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Backup: code and board" });
-s.addText("Backup: the three derivations for the board", { placeholder: "title" });
-const card = (x, head, lines) => {
-  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y: 1.2, w: 2.9, h: 3.85, fill: { color: HEX.lt2 }, line: { color: HEX.lt2 }, rectRadius: 0.08, objectName: head });
-  tb(s, head, { x: x + 0.2, y: 1.35, w: 2.5, h: 0.4, fontSize: 15, bold: true, fontFace: THEME.headFontFace });
-  tb(s, lines.map((t, i) => ({ text: t, options: { breakLine: i < lines.length - 1 } })), { x: x + 0.2, y: 1.85, w: 2.5, h: 3.1, fontSize: 12, paraSpaceAfter: 6 });
-};
-card(0.5, "Beta–Binomial", ["Prior p(θ) ∝ θ^(α−1)(1−θ)^(β−1)", "Likelihood ∝ θ^h (1−θ)^(n−h)", "Posterior ∝ θ^(α+h−1)(1−θ)^(β+n−h−1)", "⇒ Beta(α + h, β + n − h)", `Men's: Beta(${R.posterior["Mens E-Mail"].a}, ${R.posterior["Mens E-Mail"].b.toLocaleString()})`]);
-card(3.55, "Logistic MLE", ["ℓ(β) = Σ [yᵢ xᵢᵀβ − log(1 + e^(xᵢᵀβ))]", "Score: Xᵀ(y − p) = 0", "Hessian: −XᵀWX, W = diag(pᵢ(1 − pᵢ))", "Newton: β ← β + (XᵀWX)⁻¹Xᵀ(y − p)", "SE = √diag (XᵀWX)⁻¹"]);
-card(6.6, "Test + bootstrap", ["Var(X̄T − X̄C) = σT²/nT + σC²/nC", `T = ${wMC.diff.toFixed(3)} / ${wMC.se.toFixed(3)} = ${wMC.t.toFixed(2)}`, "CLT ⇒ p = 2(1 − Φ(|T|))", "Bootstrap: resample each arm B times,", "CI = 2.5% and 97.5% quantiles"]);
-note(s, "All", "Each of us should be able to write any of these on the board.");
-
-s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Backup: code and board" });
-s.addText("Backup: evidence accumulates sequentially", { placeholder: "title" });
-kicker(s, "sequential updating reaches the same posterior as one batch update");
-fig(s, "H7_sequential.png", 0.5, 1.45, 9.0, 3.874, "Sequential updating");
-note(s, "Feipeng Liu", "Feeding customers in random order, the posterior probability that the men's email beats control is noisy for the first few hundred customers per arm and then settles above 0.95.");
-
-
-// =====================================================================
-// BACKUP: DEEP DIVE (foundations.html#s1 … #s7), for questions on the probability behind the experiment
-const FD = R.foundations, FP = FD.arms;
-const DSITE = SITE.replace("email.html", "foundations.html");
-function dscreen(id, title, kick, items, img) {
-  const s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Backup: deep dive" });
-  s.addText(title, { placeholder: "title" }); kicker(s, kick);
-  s.addShape(pres.shapes.RECTANGLE, { x: 0.5, y: 1.3, w: 4.0, h: 1.12, fill: { color: "FFF8E6" }, line: { color: "FFF8E6" }, objectName: "simple words box" });
-  s.addShape(pres.shapes.RECTANGLE, { x: 0.5, y: 1.3, w: 0.06, h: 1.12, fill: { color: "E8A317" }, line: { color: "E8A317" }, objectName: "simple words bar" });
-  tb(s, [{ text: "IN SIMPLE WORDS", options: { bold: true, fontSize: 9.5, color: "8A5D00", charSpacing: 2, breakLine: true } }, { text: TALKF[id][2], options: { fontSize: 11.5 } }], { x: 0.7, y: 1.38, w: 3.7, h: 1.0, paraSpaceAfter: 3 });
-  proofs(s, items, 0.5, 2.55, 4.0, 2.3, 11.5);
-  picture(s, img, 4.75, 1.3, 4.75, 3.55, title);
-  s.addShape(pres.shapes.RECTANGLE, { x: 0.5, y: 4.93, w: 1.75, h: 0.27, fill: { color: HEX.dk1 }, line: { color: HEX.dk1 }, objectName: "speaker chip" });
-  tb(s, TALKF[id][0].toUpperCase(), { x: 0.58, y: 4.95, w: 1.65, h: 0.24, fontSize: 9.5, bold: true, color: "FFFFFF", valign: "middle" });
-  tb(s, [{ text: "Live: foundations.html#" + id, options: { hyperlink: { url: `${DSITE}#${id}` }, color: HEX.accent1 } }], { x: 2.4, y: 4.95, w: 3.5, h: 0.24, fontSize: 9.5, valign: "middle" });
-  note(s, TALKF[id][0], `SAY (simple words): ${TALKF[id][2]}  LIVE VERSION: ${DSITE}#${id}`);
-  return s; }
-pres.addSection({ title: "Backup: deep dive" });
-dscreen("s1", "Every customer is a coin flip", "Bernoulli → Binomial · Poisson limit · normal approximation · Geometric waiting time", [
-  `Men's email: ${FP["Mens E-Mail"].buyers} buyers of ${FP["Mens E-Mail"].n.toLocaleString()}; Binomial SD ${FP["Mens E-Mail"].sd_binom.toFixed(2)} vs Poisson SD ${FP["Mens E-Mail"].sd_poisson.toFixed(2)}`,
-  "Thousands of customers: the count is bell-shaped (CLT), so normal-based tests apply",
-  `Customers per sale (mean 1/θ): ${Math.round(FP["Mens E-Mail"].geom_mean)} with the men's email, ${Math.round(FP["No E-Mail"].geom_mean)} without`], "f1");
-dscreen("s2", "Open, then buy: the email works at the first step", "Multiplication rule · conditional probability · Bayes' rule · independence", [
-  `P(visit): ${pct(FP["No E-Mail"].p_visit, 1)} → ${pct(FP["Mens E-Mail"].p_visit, 1)} with the men's email`,
-  `P(buy | visit): ${pct(FP["No E-Mail"].p_buy_given_visit, 1)} vs ${pct(FP["Mens E-Mail"].p_buy_given_visit, 1)}`,
-  `Bayes' rule: 33% of customers got the men's email, but ${pct(FD.bayes_rule["Mens E-Mail"], 0)} of buyers did, so buying is not independent of the email`], "f2");
-const mk = FD.tails.markov.find(r => r.a === 100);
-dscreen("s3", "Wild data, calm averages", "Law of large numbers · Markov and Chebyshev inequalities", [
-  `Average spend $${FD.tails.mean.toFixed(2)}, SD $${FD.tails.sd.toFixed(2)}: mostly $0, a few $499`,
-  `Markov: P(spend ≥ $100) ≤ ${pct(mk.bound, 1)}; actual ${pct(mk.actual, 2)}`,
-  "The running average settles to μ; its error band shrinks like 1/√n"], "f3");
-dscreen("s4", "\"95% sure\" has to be earned", "Confidence intervals and coverage · sample variance (n − 1) · one- vs two-sided tests", [
-  `Coverage of X̄ ± 1.96 S/√n by simulation: n = 200: ${pct(FD.coverage["200"], 0)}, n = 1,000: ${pct(FD.coverage["1000"], 0)}, n = 20,000: ${pct(FD.coverage["20000"], 0)}`,
-  `Women's email: two-sided p = ${wWC.p.toFixed(4)}; one-sided would be ${(wWC.p / 2).toFixed(4)}`,
-  "Choosing the side after seeing the data is p-hacking: we fixed two-sided tests in advance"], "f4");
-const BK = R.foundations.basket;
-dscreen("s5", "Two ways to fit the basket, one is better", "Gamma model: method of moments vs maximum likelihood · parametric vs nonparametric bootstrap", [
-  `Moments: k = ${BK.mom.k.toFixed(2)}, log-lik ${BK.mom.loglik.toFixed(1)}; likelihood: k = ${BK.mle.k.toFixed(2)}, log-lik ${BK.mle.loglik.toFixed(1)}`,
-  `SE of mean basket: formula $${BK.se_formula.toFixed(2)}, nonparametric bootstrap $${BK.se_nonparam.toFixed(2)}, parametric $${BK.se_param.toFixed(2)}`,
-  "The Gamma misses the $29.99 floor and $499 cap, so the nonparametric bootstrap is safer"], "f5");
-const PW = FD.power;
-dscreen("s6", "As precise as possible, and big enough", "Fisher information · Cramér–Rao bound · Type II error and power", [
-  `I(θ) = 1/(θ(1 − θ)); Cramér–Rao SE for men's rate ${FP["Mens E-Mail"].se_mle.toFixed(5)} = posterior SD ${FP["Mens E-Mail"].post_sd.toFixed(5)}`,
-  `80% power needs ${PW.men_vs_control.n80.toLocaleString()} per group (men's vs none), ${PW.men_vs_women.n80.toLocaleString()} (men's vs women's)`,
-  `With ${PW.n_arm.toLocaleString()} per group, power was ≥ ${pct(Math.min(PW.women_vs_control.power, PW.men_vs_women.power), 0)}`], "f6");
-const ML = FD.map_vs_mle.rows, BT = FD.bayes_test_priors;
-dscreen("s7", "Early on, a prior keeps us honest", "MAP vs MLE · posterior ∝ likelihood × prior · Bayesian hypothesis test", [
-  `After ${ML[0].n} customers: MLE ${pct(ML[0].mle, 1)}, MAP ${pct(ML[0].map, 2)}; at the end MLE ${pct(ML[ML.length - 1].mle, 2)}, MAP ${pct(ML[ML.length - 1].map, 2)}`,
-  `P(men's ≠ women's rate | data): ${pct(BT["uniform Beta(1,1)"].men_vs_women, 0)} with a flat prior, ${pct(BT["realistic Beta(1,99)"].men_vs_women, 1)} with a realistic one`,
-  "Model comparison is sensitive to the prior; estimates are not"], "f7");
 
 (async () => {
   await pres.writeFile({ fileName: OUT });

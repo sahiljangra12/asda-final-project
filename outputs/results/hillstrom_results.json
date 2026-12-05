@@ -160,6 +160,23 @@
       "Womens E-Mail": 0.18849940381394134
     }
   },
+  "logistic_holdout": {
+    "n_train": 44800,
+    "n_test": 19200,
+    "buyers_test": 177,
+    "base_rate_test": 0.00921875,
+    "max_predicted_p": 0.03935420388526024,
+    "accuracy_model": 0.99078125,
+    "accuracy_baseline": 0.99078125,
+    "n_predicted_buyers": 0,
+    "logloss_model": 0.05113262140796248,
+    "logloss_baseline": 0.05238394855609345,
+    "auc_model": 0.643069005672883,
+    "auc_baseline": 0.5,
+    "top10_precision": 0.020833333333333332,
+    "top10_recall": 0.22598870056497175,
+    "top10_lift": 2.2598870056497176
+  },
   "bootstrap": {
     "Mens E-Mail": {
       "diff": {

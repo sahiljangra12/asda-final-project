@@ -8,7 +8,7 @@ Steps
   1. src/hillstrom_analysis.py   Mission 01, email experiment (presentation), ~20 s
   2. src/concrete_analysis.py    Mission 02, concrete strength (report), ~3-5 min
   3. src/build_interactive.py    single-file interactive explorer
-  4. pytest                      52 unit tests of every statistical method
+  4. pytest                      55 unit tests of every statistical method
   5. verification                compares ~40 headline numbers (slides, report) with
                                  outputs/expected_key_numbers.json
 

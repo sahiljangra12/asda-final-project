@@ -9,7 +9,7 @@
 | [Mission 01 · Deep dive](https://sahiljangra12.github.io/asda-final-project/foundations.html) | The probability under the experiment (Q&A backup): Binomial / Poisson / Geometric buyers, visit → buy funnel and Bayes' rule, LLN with Markov and Chebyshev, 95% interval coverage and one- vs two-sided tests, method of moments vs MLE with parametric and nonparametric bootstrap, Fisher information and Cramér–Rao, power, MAP vs MLE, Bayesian hypothesis test |
 | [Mission 02 · Concrete](https://sahiljangra12.github.io/asda-final-project/concrete.html) | Nonlinear law as a strength predictor, diagnostics toggle, slag/fly-ash hardening curves, spline model vs the law, held-out exam, live lasso budget |
 | [Methods and Q&A](https://sahiljangra12.github.io/asda-final-project/methods.html) | Every concept: plain-words summary, formula, board derivation, function and unit test |
-| [Code Lab](https://sahiljangra12.github.io/asda-final-project/lab.html) | Our real Python (`stats_tools.py`, both analyses, all 52 tests) running in the browser via Pyodide |
+| [Code Lab](https://sahiljangra12.github.io/asda-final-project/lab.html) | Our real Python (`stats_tools.py`, both analyses, all 55 tests) running in the browser via Pyodide |
 
 **Presenting:** press **Start presentation** on the home page (or open `email.html?talk=1`). Open the Code Lab and press *Start Python* before the talk, so cells run instantly.
 
@@ -22,7 +22,7 @@ Two analyses on two different datasets from the course collection, each built on
 | | Presentation | Written report |
 |---|---|---|
 | Dataset | P04 Hillstrom Email Marketing Experiment (64,000 customers) | P01 Concrete Compressive Strength (1,030 tests) |
-| Question | Do the emails raise revenue; is the lift from **more buyers or bigger baskets**; which email converts better; and **for whom** does each work? | Does **Abrams' law** with a strength-gain curve, fitted as a nonlinear regression, explain strength? Does a free-shape spline model agree? How close does the law get to a black box on unseen recipes? |
+| Question | Do the emails raise revenue; is the lift from **more buyers or more spend per buyer**; which email converts better; and **for whom** does each work? | Does **Abrams' law** with a strength-gain curve, fitted as a nonlinear regression, explain strength? Does a free-shape spline model agree? How close does the law get to a black box on unseen recipes? |
 | Concepts | A/B test, p-values, Type I error, bootstrap · Beta–Binomial conjugate updating · logistic regression by MLE (deep dive: probability models, LLN/CLT, intervals, MoM vs MLE, Cramér–Rao, power, MAP, Bayesian tests) | Nonlinear least squares + diagnostics · B-splines and an additive model · grouped CV, AIC/BIC, ridge & lasso |
 | Code | `src/hillstrom_analysis.py` | `src/concrete_analysis.py` |
 | Output | `slides/Hillstrom_Presentation.pptx`, `interactive/hillstrom_explorer.html` | `report/report.pdf` |
@@ -31,13 +31,13 @@ Two analyses on two different datasets from the course collection, each built on
 
 | Required item | Where |
 |---|---|
-| Presentation slides + PDF backup | `slides/Hillstrom_Presentation.pptx` (speaker notes inside), `slides/Hillstrom_Presentation.pdf` |
+| Presentation slides + PDF backup | `slides/Hillstrom_Presentation.pptx` (16 slides: title, 9 talk slides, 6 backup; speaker notes inside), `slides/Hillstrom_Presentation.pdf` |
 | Written report | `report/report.pdf` (source `report/report.tex`; every number comes from the generated `report/macros.tex`) |
 | One-command reproduction | `run_all.py` (runs everything and verifies the headline numbers) |
 | Source code, both analyses | `src/hillstrom_analysis.py` (presentation), `src/concrete_analysis.py` (report), shared methods in `src/asda/stats_tools.py` |
 | Notebooks, both analyses | `notebooks/01_hillstrom_email_experiment.ipynb`, `notebooks/02_concrete_strength.ipynb` (saved with outputs) |
 | Interactive displays | the website (`index.html` and the pages it links; live at the URL above) and `interactive/hillstrom_explorer.html` (single file, opens offline) |
-| Tests | `tests/` (52 unit tests; `python -m pytest`) |
+| Tests | `tests/` (55 unit tests; `python -m pytest`) |
 | Data | `data/hillstrom.csv`, `data/concrete.csv` (sources in `data/SOURCES.md`) |
 
 **Team:** Sahil, Zimo, Feipeng Liu, Sreekar, Shounak
@@ -58,7 +58,7 @@ python run_all.py
 ```
 
 `run_all.py` prints the Python and package versions, runs both analyses, rebuilds the interactive explorer, runs all
-52 unit tests, and then **verifies 49 headline numbers** (every number quoted in the slides and the report) against
+55 unit tests, and then **verifies 49 headline numbers** (every number quoted in the slides and the report) against
 `outputs/expected_key_numbers.json`. It ends with `Verification: 49 of 49 headline numbers match`. Total time 3–6 minutes,
 mostly the concrete cross-validation. `python run_all.py --verify` checks existing outputs without rerunning.
 
@@ -68,7 +68,7 @@ Or step by step:
 python src/hillstrom_analysis.py     # ~20 s  -> outputs/results/hillstrom_results.json, outputs/figures/H1-H8
 python src/concrete_analysis.py      # ~3-5 min -> outputs/results/concrete_results.json, outputs/figures/C1-C5, report/macros.tex
 python src/build_interactive.py      # -> interactive/hillstrom_explorer.html (open in any browser)
-python -m pytest                     # 52 unit tests / sanity checks
+python -m pytest                     # 55 unit tests / sanity checks
 cd report && latexmk -pdf report.tex # 4-page report; every number comes from macros.tex
 python slides/capture_screens.py     # with the site served on :8765: refresh the screen captures used in the deck
 node slides/build_slides.js          # rebuild the deck: slides 1-9 mirror email.html screens 1-9, then backup slides
@@ -105,6 +105,7 @@ outputs/                  figures (report size + slides/ larger-type versions), 
 | Two-sample test statistic, p-value | `welch_t` | `test_welch_matches_scipy`, `test_welch_worked_example` |
 | Type I error (A/A tests) | `hillstrom_analysis.type1_demo` | `test_type1_error_rate_is_near_alpha` |
 | Multiple testing on one dataset (20 questions, correlated tests) | `hillstrom_analysis.many_hypotheses` | `test_many_hypotheses_on_one_split` |
+| Held-out check of the logistic model vs a constant baseline (accuracy, log-loss, AUC, precision/recall) | `hillstrom_analysis.logistic_holdout`, `auc_score`, `log_loss`, `precision_recall_at_top` | `test_logistic_holdout_beats_constant_baseline`, `test_auc_and_log_loss_match_sklearn` |
 | Influence of the biggest orders | `hillstrom_analysis.spend_robustness` | `test_spend_robustness_lift_survives` |
 | Nonparametric bootstrap, percentile CI | `bootstrap_two_sample`, `percentile_ci` | `test_bootstrap_se_matches_analytic_for_mean_difference` |
 | Beta–Binomial posterior; sequential = batch | `beta_posterior`, `beta_summary` | `test_beta_posterior_update_and_sequential_equivalence` |

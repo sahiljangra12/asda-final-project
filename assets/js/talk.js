@@ -79,10 +79,10 @@ const GLOSS = {
 const SCREENS = {
   email: {
     s1: ["Sahil", .75, "A shop emailed its old customers. We check: did the email bring in money, how, which email is better, and for whom.", ["randomized", "control group"]],
-    s2: ["Sahil", .75, "A coin flip picked who got which email, so the three groups were the same kind of people. Any difference afterwards is because of the email.", ["randomized", "causal", "average"]],
+    s2: ["Sahil", .75, "A coin flip picked who got which email, so the three groups were alike. Any differences in outcomes afterwards were caused by the email, not by pre-existing differences between the groups.", ["randomized", "causal", "average"]],
     s3: ["Zimo", 1, "Customers who got an email spent more on average. The gap is far too big to be luck.", ["average", "test statistic", "p-value", "confidence interval"]],
     s4: ["Zimo", .75, "Ask enough questions of the same data and some look 'significant' by pure luck. So we fixed our two questions before looking at the data.", ["Type I error", "false alarm", "multiple testing", "p-value"]],
-    s5: ["Sreekar", 1.5, "The email makes more people buy. We found no clear change in how much each buyer spends. So the extra money comes mainly from extra buyers.", ["ratio", "bootstrap", "confidence interval"]],
+    s5: ["Sreekar", 1.5, "The email makes more people buy. Spending per buyer looks similar with and without the email. So the extra money comes mainly from extra buyers.", ["ratio", "bootstrap", "confidence interval"]],
     s6: ["Feipeng Liu", 1, "We start with no opinion and update it as each customer's choice comes in. The men's email ends up ahead, almost certainly.", ["Bayesian", "prior", "posterior", "probability"]],
     s7: ["Shounak", 1, "A model turns a customer's profile into a chance of buying. The men's email raises it for everyone; the women's email does little for men's-wear buyers.", ["logistic regression", "odds ratio", "maximum likelihood"]],
     s8: ["Shounak", .75, "Three different methods agree and our starting belief does not change the answer. Advice: send the men's email.", ["causal", "bootstrap", "prior"]],
@@ -152,7 +152,7 @@ if (PAGE !== "home") {
   setInterval(tickHud, 500); $(".reset", hud).onclick = () => { t0 = performance.now(); };
   if (new URLSearchParams(location.search).has("talk")) {
     const ov = document.createElement("div"); ov.className = "startov";
-    ov.innerHTML = `<div><p class="kicker">Presentation day</p><h2 class="claim" style="font-size:clamp(30px,4vw,52px)">${PAGE === "email" ? "Do marketing emails make money?" : PAGE === "foundations" ? "The probability under the experiment" : "What makes concrete strong?"}</h2><p class="say" style="margin:14px auto 0">${TEAM.join(" · ")}</p><button class="btn solid" type="button" style="margin-top:26px">Start · full screen</button><p class="note" style="margin-top:14px">→ / space: next screen · ←: back · Esc: leave full screen</p></div>`;
+    ov.innerHTML = `<div><p class="kicker">EN.553.413/613 Applied Statistics and Data Science I · Prof. Suryanarayana Maddu · Group 10</p><h2 class="claim" style="font-size:clamp(30px,4vw,52px)">${PAGE === "email" ? "Do marketing emails make money?" : PAGE === "foundations" ? "The probability under the experiment" : "What makes concrete strong?"}</h2><p class="say" style="margin:14px auto 0">${TEAM.join(" · ")}</p><button class="btn solid" type="button" style="margin-top:26px">Start · full screen</button><p class="note" style="margin-top:14px">→ / space: next screen · ←: back · Esc: leave full screen</p></div>`;
     document.body.appendChild(ov); $("button", ov).onclick = () => { ov.remove(); $(".present-btn").click(); t0 = performance.now(); scrollTo(0, 0); };
   }
 }
@@ -161,6 +161,6 @@ if (PAGE !== "home") {
 if (PAGE === "home") { const el = document.getElementById("runshow"); if (el) {
   const mm = m => `${Math.floor(m)}:${String(Math.round((m % 1) * 60)).padStart(2, "0")}`; let acc = 0;
   el.innerHTML = `<tr><th>#</th><th>Screen</th><th>Speaker</th><th>Time</th><th>In simple words</th></tr>` + Object.entries(SCREENS.email).map(([id, [who, m, simple]], i) => { acc += m;
-    const title = { s1: "The question", s2: "A fair test", s3: "Both emails made money", s4: "No false alarms", s5: "More buyers, no clear change per buyer", s6: "Men's email wins more buyers", s7: "For whom? (logistic)", s8: "Why trust it", s9: "Under the hood" }[id];
+    const title = { s1: "The question", s2: "A fair test", s3: "Both emails made money", s4: "No false alarms", s5: "More buyers; spend per buyer looks similar", s6: "Men's email wins more buyers", s7: "For whom? (logistic)", s8: "Why trust it", s9: "Under the hood" }[id];
     return `<tr><td>${i + 1}</td><td><a href="email.html#${id}">${title}</a></td><td><b>${who}</b></td><td>${mm(m)} <span class="note">(by ${mm(acc)})</span></td><td>${esc(simple)}</td></tr>`; }).join("") +
     `<tr><td></td><td colspan="2"><b>Questions</b></td><td>~4:00</td><td>Deep dive, Methods page, Code Lab and the concrete page are ready as backup.</td></tr>`; } }

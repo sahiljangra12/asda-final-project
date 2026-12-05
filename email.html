@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b0c0e'/%3E%3Ccircle cx='10' cy='16' r='3' fill='%238c8c8c'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23257de0'/%3E%3Ccircle cx='22' cy='16' r='3' fill='%23f47230'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/site.css?v=34">
+<link rel="stylesheet" href="assets/css/site.css?v=35">
 </head>
 <body>
 <nav class="nav" aria-label="Main">
@@ -106,17 +106,17 @@
 <section class="chapter slide" id="s5" data-title="Finding 2">
   <div class="wrap">
     <p class="kicker"><i>Finding 2</i> · Question 2 · the headline</p>
-    <h2 class="claim">More buyers, no clear change in spend per buyer</h2>
+    <h2 class="claim">More buyers; spend per buyer looks similar</h2>
     <div class="split" style="margin-top:24px;align-items:start">
       <div>
-        <p class="say" style="margin-top:0">Out of every <b>1,000</b> customers, about <b id="per0">–</b> bought without an email and <b id="per1">–</b> bought after the men's email. Each buyer spent about the same, <b id="bask">–</b>, either way.</p>
+        <p class="say" style="margin-top:0">Out of every <b>1,000</b> customers, about <b id="per0">–</b> bought without an email and <b id="per1">–</b> bought after the men's email. Average spending per buyer looks similar, about <b id="bask">–</b> in both groups.</p>
         <p class="say">So revenue per customer splits into <i>how many buy</i> × <i>how much each buyer spends</i>:</p>
         <div class="eq" style="margin-top:16px">
           <div class="tile good"><b id="tRev">–</b><span>Revenue</span><small id="tRevCI"></small></div><div class="op">=</div>
           <div class="tile good"><b id="tBuy">–</b><span>Buyers</span><small id="tBuyCI"></small></div><div class="op">×</div>
           <div class="tile flat"><b id="tBas">–</b><span>Basket</span><small id="tBasCI"></small></div>
         </div>
-        <div class="proofs"><div class="proof"><span class="ic">✓</span><span><b>Checked 10,000 times.</b> We rebuilt the experiment from the data 10,000 times by resampling customers. Buyers always rose; we found no clear evidence of a change in spend per buyer (the interval still allows a change of about ±20%). <span id="shareTxt"></span></span></div></div>
+        <div class="proofs"><div class="proof"><span class="ic">✓</span><span><b>Checked 10,000 times.</b> We rebuilt the experiment from the data 10,000 times by resampling customers. Buyers always rose; spend per buyer looks similar (the interval still allows a change of about ±20%). Note: the email brings in people who would not have bought otherwise, so the two groups of buyers are not the same people. Similar averages do not prove that any one person's spending is unchanged. <span id="shareTxt"></span></span></div></div>
         <details class="math"><summary>Show the statistics</summary><div class="body">
           <p><b>Method: nonparametric bootstrap.</b> Revenue per customer μ = p · m (share who buy × mean spend per buyer), so μ<sub>T</sub>/μ<sub>C</sub> = (p<sub>T</sub>/p<sub>C</sub>)(m<sub>T</sub>/m<sub>C</sub>).</p>
           <p>For b = 1…B: draw n<sub>T</sub> customers with replacement from the email group and n<sub>C</sub> from control, then recompute all three ratios. The 95% CI is the 2.5% and 97.5% quantiles of the B replicates. There is no simple formula for the SE of a ratio of ratios; the bootstrap needs none.</p></div></details>
@@ -166,6 +166,7 @@
       <details class="math"><summary>Show the statistics</summary><div class="body">
         <p><b>Method: logistic regression, fitted by maximum likelihood.</b> Y<sub>i</sub> = 1 if customer i bought. Model: P(Y<sub>i</sub> = 1 | x<sub>i</sub>) = 1 / (1 + e<sup>−x<sub>i</sub>ᵀβ</sup>), i.e. the log-odds are linear in x. Bernoulli log-likelihood ℓ(β) = Σ [y<sub>i</sub> x<sub>i</sub>ᵀβ − log(1 + e<sup>x<sub>i</sub>ᵀβ</sup>)], maximized by Newton–Raphson; SE from the inverse Fisher information (Xᵀ W X)<sup>−1</sup>.</p>
         <p>x includes both emails, past purchase group, email × group interactions, new customer, log(1 + past spend), recency and channel. e<sup>β</sup> is an odds ratio. Adding the interactions lowers AIC from <b id="aic0">–</b> to <b id="aic1">–</b>: a small gain, so we read group differences as suggestive.</p>
+        <p><b>Does it predict customers it has not seen?</b> Fitted on a random 70% and tested on the other 30% (<span id="hoN">–</span> customers, <span id="hoB">–</span> buyers). Accuracy is <b id="hoAcc">–</b> for the model <i>and</i> for the baseline "nobody buys", because buying is rare, so accuracy cannot tell them apart. Better measures: log-loss <b id="hoLL">–</b> vs <b id="hoLL0">–</b> for the baseline; AUC <b id="hoAuc">–</b> vs 0.5; the 10% of customers with the highest scores contain <b id="hoRec">–</b> of all buyers (precision <b id="hoPrec">–</b>, <b id="hoLift">–</b>× the base rate). A modest predictor: we use the model to explain who responds, not to forecast individuals.</p>
         <div id="orTab"></div>
         <p>Group predictions average each customer's own predicted probability with the email switched on or off; intervals by drawing β from N(β̂, (XᵀWX)<sup>−1</sup>) (Monte Carlo).</p></div></details>
     </div>
@@ -200,7 +201,7 @@
       <div class="panel"><h3>What this cannot tell us</h3>
         <div class="kv"><span>Only two weeks: we do not see repeat purchases or unsubscribes.</span></div>
         <div class="kv"><span>Spend is capped at $499 and starts at $29.99, so basket sizes are slightly squeezed.</span></div>
-        <div class="kv"><span>Only 578 buyers: we found no clear change in spend per buyer, but a change of up to about ±20% cannot be ruled out.</span></div>
+        <div class="kv"><span>Only 578 buyers: spend per buyer looks similar, but a change of up to about ±20% cannot be ruled out, and buyers with and without the email are not the same people.</span></div>
         <div class="kv"><span>One store in 2008; other stores and years may differ.</span></div></div>
     </div>
   </div>
@@ -213,7 +214,7 @@
     <h2 class="claim">Everything is checkable</h2>
     <div class="grid4" style="margin-top:26px">
       <div class="panel"><h3>Deep dive</h3><p class="small">The probability under this experiment: Binomial buyers, Bayes' rule, LLN, MLE vs moments, Cramér–Rao, power, MAP.</p><a class="btn sm solid" href="foundations.html">Open the deep dive</a></div>
-      <div class="panel"><h3>Run the real code</h3><p class="small">Our Python, the full dataset and all 52 unit tests run live in your browser.</p><a class="btn sm" href="lab.html#email">Open the Code Lab</a></div>
+      <div class="panel"><h3>Run the real code</h3><p class="small">Our Python, the full dataset and all 55 unit tests run live in your browser.</p><a class="btn sm" href="lab.html#email">Open the Code Lab</a></div>
       <div class="panel"><h3>Methods and Q&amp;A</h3><p class="small">Every concept with its formula, board derivation, function and unit test.</p><a class="btn sm" href="methods.html">Methods page</a></div>
       <div class="panel"><h3>Next mission</h3><p class="small">A 1918 law for concrete strength: nonlinear regression, splines, ridge and lasso.</p><a class="btn sm" href="concrete.html">Mission 02 · Concrete</a></div>
     </div>
@@ -223,9 +224,9 @@
 <nav class="slidenav" aria-label="Slides"><button type="button" id="prevS" aria-label="Previous">‹</button><span id="slideLab">1 / 9</span><button type="button" id="nextS" aria-label="Next">›</button></nav>
 
 <footer class="site"><div class="wrap"><span>Data: K. Hillstrom, MineThatData E-Mail Analytics Challenge (2008). Every chart is computed in your browser from the data.</span><a href="https://github.com/sahiljangra12/asda-final-project">Source on GitHub</a></div></footer>
-<script src="assets/js/core.js?v=34"></script>
-<script src="assets/js/email.js?v=34"></script>
-<script src="assets/js/talk.js?v=34"></script>
+<script src="assets/js/core.js?v=35"></script>
+<script src="assets/js/email.js?v=35"></script>
+<script src="assets/js/talk.js?v=35"></script>
 <script defer src="https://sahiljangra12.github.io/ask/ask.js" data-site="ASDA Final Project" data-claude="on"></script>
 </body>
 </html>

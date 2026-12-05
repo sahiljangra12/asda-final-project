@@ -339,6 +339,31 @@ def logistic_analysis(h, rng, draws=4000):
             "beta": fit["beta"].tolist(), "cov": fit["cov"].tolist()}
 
 
+def logistic_holdout(h, rng, test_share=0.3):
+    """Does the logistic model predict customers it has not seen? Fit on a random 70% of customers,
+    predict the other 30%, and compare with the simplest baseline: "nobody buys" (equivalently, every
+    customer gets the overall buying rate). Accuracy cannot separate the two because buying is rare
+    (about 1%), so we also report log-loss, AUC, and precision / recall for the top 10% of scores.
+    """
+    names, X = logistic_design(h)
+    y = h.conversion.to_numpy(float)
+    idx = rng.permutation(len(y))
+    n_te = int(round(test_share * len(y)))
+    te, tr = idx[:n_te], idx[n_te:]
+    fit = st.logistic_fit(X[tr], y[tr])
+    p = st.logistic_predict(X[te], fit["beta"])
+    base = np.full(n_te, y[tr].mean())                       # constant prediction: the training buying rate
+    prec, rec = st.precision_recall_at_top(y[te], p, 0.10)
+    yhat = p >= 0.5
+    return {"n_train": int(len(tr)), "n_test": int(n_te), "buyers_test": int(y[te].sum()),
+            "base_rate_test": float(y[te].mean()), "max_predicted_p": float(p.max()),
+            "accuracy_model": float((yhat == y[te]).mean()), "accuracy_baseline": float((y[te] == 0).mean()),
+            "n_predicted_buyers": int(yhat.sum()),
+            "logloss_model": st.log_loss(y[te], p), "logloss_baseline": st.log_loss(y[te], base),
+            "auc_model": st.auc_score(y[te], p), "auc_baseline": 0.5,
+            "top10_precision": prec, "top10_recall": rec, "top10_lift": float(prec / y[te].mean())}
+
+
 def sequential_updating(h, rng, arm=MENS, steps=60):
     """processing customers one batch at a time gives the same final
     posterior as all at once. Records P(theta_arm > theta_control) as data arrive."""
@@ -713,6 +738,7 @@ def main():
     welch = welch_family(h)
     type1 = type1_demo(h, rng)
     robust = spend_robustness(h)
+    holdout = logistic_holdout(h, np.random.default_rng(SEED + 2))   # own stream: other numbers unchanged
     multi = many_hypotheses(h, np.random.default_rng(SEED + 1))   # own stream: leaves every other number unchanged
     boot = bootstrap_decomposition(h, rng)
     post, comps = bayes_arms(h, rng)
@@ -741,7 +767,7 @@ def main():
     boot_json = {arm: {k: v for k, v in r.items() if k != "reps"} for arm, r in boot.items()}
     results = {"seed": SEED, "B": B, "M": M, "arms": arms, "balance_t": balance,
                "max_abs_balance_t": max(abs(v) for v in balance.values()),
-               "welch": welch, "type1": type1, "multiple_tests": {k: v for k, v in multi.items() if k != "p"}, "spend_robustness": robust, "bootstrap": boot_json,
+               "welch": welch, "type1": type1, "multiple_tests": {k: v for k, v in multi.items() if k != "p"}, "spend_robustness": robust, "logistic_holdout": holdout, "bootstrap": boot_json,
                "posterior": post, "posterior_comparisons": comps,
                "prior_sensitivity": sens,
                "logistic": {k: v for k, v in logit.items() if k not in ("cov",)},

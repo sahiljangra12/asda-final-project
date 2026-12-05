@@ -103,3 +103,12 @@ def test_spend_robustness_lift_survives(data):
     for arm in ("Mens E-Mail", "Womens E-Mail"):
         assert all(v > 0 for k, v in r[arm].items() if k != "buyers")
         assert r[arm]["drop top 10 each"] > 0.9 * r[arm]["all data"]
+
+
+def test_logistic_holdout_beats_constant_baseline(data):
+    import numpy as np
+    r = ha.logistic_holdout(data, np.random.default_rng(3))
+    assert r["n_train"] + r["n_test"] == len(data)
+    assert r["accuracy_model"] == r["accuracy_baseline"]        # rare event: no one is predicted to buy at 0.5
+    assert r["logloss_model"] < r["logloss_baseline"]            # but the probabilities are better than a constant
+    assert r["auc_model"] > 0.6 and r["top10_lift"] > 1.5        # and they rank customers usefully

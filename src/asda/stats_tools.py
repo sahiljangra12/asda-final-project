@@ -585,3 +585,33 @@ def bayes_test_same_vs_different(h1, n1, h2, n2, a=1.0, b=1.0, prior_same=0.5):
 def beta_map(alpha, beta):
     """Posterior mode (MAP) of Beta(alpha, beta), alpha, beta > 1: (alpha - 1) / (alpha + beta - 2)."""
     return (alpha - 1) / (alpha + beta - 2)
+
+
+# ---------------------------------------------------------------------------
+# Predictive checks for a probability model (held-out data)
+# ---------------------------------------------------------------------------
+
+def auc_score(y, p):
+    """Area under the ROC curve = P(a random buyer gets a higher predicted probability than a
+    random non-buyer), computed from the rank sum (Mann-Whitney U); ties get average ranks."""
+    from scipy.stats import rankdata
+    y = np.asarray(y).astype(bool)
+    r = rankdata(p)
+    n1, n0 = y.sum(), (~y).sum()
+    return float((r[y].sum() - n1 * (n1 + 1) / 2) / (n1 * n0))
+
+
+def log_loss(y, p, eps=1e-12):
+    """Average negative Bernoulli log-likelihood: -(1/n) sum[y log p + (1 - y) log(1 - p)]."""
+    y = np.asarray(y, float)
+    p = np.clip(np.asarray(p, float), eps, 1 - eps)
+    return float(-np.mean(y * np.log(p) + (1 - y) * np.log(1 - p)))
+
+
+def precision_recall_at_top(y, p, share=0.1):
+    """Flag the `share` of customers with the highest predicted probability.
+    precision = buyers among the flagged; recall = share of all buyers that were flagged."""
+    y = np.asarray(y, float)
+    k = int(round(share * len(y)))
+    top = np.argsort(-np.asarray(p), kind="stable")[:k]
+    return float(y[top].mean()), float(y[top].sum() / y.sum())
