@@ -130,13 +130,13 @@ function who(slide, id) { const [name] = TALK[id];
 const OK = t => [{ text: "✓ ", options: { bold: true, color: "1E7B34" } }, { text: t }];
 const NO = t => [{ text: "✗ ", options: { bold: true, color: "C0392B" } }, { text: t }];
 const CLIP = f => path.join(ROOT, "slides/clips", f);
+// animated GIF of the live demo: plays by itself and loops in slide-show mode, no click needed
 function media(slide, f, x, y, w, h, name) { const b = fs.readFileSync(CLIP(f + ".png")), pw = b.readUInt32BE(16), ph = b.readUInt32BE(20), k = Math.min(w / pw, h / ph), ww = pw * k, hh = ph * k;
-  slide.addMedia({ type: "video", path: CLIP(f + ".mp4"), cover: "image/png;base64," + b.toString("base64"), x: x + (w - ww) / 2, y, w: ww, h: hh, objectName: "clip " + name });
-  tb(slide, "▶ click the picture to play the demo", { x, y: y + hh + 0.02, w, h: 0.2, fontSize: 9, color: "5C5C5C", align: "center" }); }
+  slide.addImage({ path: CLIP(f + ".gif"), x: x + (w - ww) / 2, y, w: ww, h: hh, objectName: "demo " + name, altText: "Animated demo: " + name }); }
 function mslide(id, title, o) {
   const s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Talk" });
   s.addText(title, { placeholder: "title" });
-  const LX = 0.5, LW = 5.5, RX = 6.2, RW = 3.3;
+  const LX = 0.5, LW = 5.3, RX = 5.95, RW = 3.55;
   tb(s, [{ text: "1  Why this method:  ", options: { bold: true, color: "8A5D00" } }, { text: o.why }], { x: LX, y: 0.98, w: LW, h: 0.62, fontSize: 12.5, objectName: "g1 why" });
   const eh = 0.36 + 0.3 * o.eq.length;
   s.addShape(pres.shapes.RECTANGLE, { x: LX, y: 1.66, w: LW, h: eh, fill: { color: HEX.lt2 }, line: { color: "D9D9D9" }, objectName: "g2 formulation box" });
@@ -145,24 +145,14 @@ function mslide(id, title, o) {
   const ay = 1.66 + eh + 0.12;
   const hdr = t => ({ text: t, options: { bold: true, color: "FFFFFF", fill: { color: HEX.dk1 } } });
   s.addTable([[hdr("3  Assumption"), hdr("Holds in our data?")], ...o.assume.map(([x, y]) => [{ text: x, options: { bold: true } }, { text: y }])],
-    { x: LX, y: ay, w: LW, colW: [1.95, 3.55], fontSize: 12, fontFace: THEME.bodyFontFace, color: S.text1, border: { type: "solid", pt: 0.75, color: "D9D9D9" }, margin: [3, 6, 3, 6], objectName: "g3 assumptions table" });
+    { x: LX, y: ay, w: LW, colW: [1.9, 3.4], fontSize: 12, fontFace: THEME.bodyFontFace, color: S.text1, border: { type: "solid", pt: 0.75, color: "D9D9D9" }, margin: [3, 6, 3, 6], objectName: "g3 assumptions table" });
   let ry = 0.98;
-  const src = o.video ? CLIP(o.video + ".png") : SHOT(o.img), n = pres.slides.length;       // this slide is number n; its pop-out is n + 1
-  { const b = fs.readFileSync(src), pw = b.readUInt32BE(16), ph = b.readUInt32BE(20), ih = o.imgH || 1.7, k = Math.min(RW / pw, ih / ph);
-    s.addImage({ path: src, x: RX + (RW - pw * k) / 2, y: ry, w: pw * k, h: ph * k, hyperlink: { slide: n + 1, tooltip: "Click to enlarge" }, objectName: "thumbnail", altText: title });
-    tb(s, o.video ? "▶ click the picture: it opens large and plays" : "click the picture to enlarge", { x: RX, y: ry + ph * k + 0.02, w: RW, h: 0.2, fontSize: 9, color: "5C5C5C", align: "center" });
-    ry += ih + 0.27; }
+  // the demo plays by itself on the slide (looping GIF); a static chart otherwise. Nothing to click.
+  if (o.video) { media(s, o.video, RX, ry, RW, o.imgH || 2.1, title); ry += (o.imgH || 2.1) + 0.12; }
+  else if (o.img) { picture(s, o.img, RX, ry, RW, o.imgH || 1.9, title); ry += (o.imgH || 1.9) + 0.12; }
   label(s, "4  RESULT", RX, ry, RW, "g4 result label");
   tb(s, o.results.map((t, i) => ({ text: t, options: { bullet: true, breakLine: i < o.results.length - 1 } })), { x: RX, y: ry + 0.26, w: RW, h: 5.05 - ry - 0.26, fontSize: 12.5, paraSpaceAfter: 6, objectName: "g4 result text" });
   who(s, id);
-  // hidden pop-out slide right after: the picture or demo clip, large. Reached only by clicking the thumbnail; → continues the talk.
-  { const pop = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Talk" });
-    pop.addText(title, { placeholder: "title" });
-    const b = fs.readFileSync(src), pw = b.readUInt32BE(16), ph = b.readUInt32BE(20), AW = 8.6, AH = 3.85, k = Math.min(AW / pw, AH / ph), ww = pw * k, hh = ph * k, x = 0.5 + (9.0 - ww) / 2;
-    if (o.video) pop.addMedia({ type: "video", path: CLIP(o.video + ".mp4"), cover: "image/png;base64," + b.toString("base64"), x, y: 0.98, w: ww, h: hh, objectName: "clip " + o.video });
-    else pop.addImage({ path: src, x, y: 0.98, w: ww, h: hh, objectName: "popout picture", altText: title });
-    tb(pop, o.video ? "Demo clip (plays automatically; click it to replay).  Press → to continue." : "Press → to continue.", { x: 0.5, y: 4.9, w: 9.0, h: 0.25, fontSize: 11, color: "5C5C5C", align: "center", objectName: "popout caption" });
-    pop.addNotes("Pop-out of the previous slide's picture. Hidden slide: shown only when the thumbnail is clicked. Press → to go on to the next slide."); }
   return s; }
 
 // s1 · research question, notation, methods
@@ -195,7 +185,7 @@ note(s, "Sahil", "Why can we trust the comparison? The email was assigned by ran
 
 // s3 · A/B test
 s = mslide("s3", "Q1 · Both emails raise revenue per customer", {
-  why: "we compare two means from independent random groups. Spreads differ between arms, so we use the unpooled standard error.",
+  why: "two means from independent random groups. Spreads differ between arms, so we use the unpooled standard error.",
   eq: ["H_{0}: μ_{T} = μ_{C}    vs    H_{1}: μ_{T} ≠ μ_{C}     (two-sided, α = 0.05)",
     "T_{W} = (X̄_{T} − X̄_{C}) / √( S_{T}^{2}/n_{T} + S_{C}^{2}/n_{C} )",
     "Under H_{0}:  T_{W} ≈ N(0, 1) by the CLT,   p = 2[1 − Φ(|t|)]",
@@ -219,7 +209,7 @@ s = mslide("s4", "Type I error and multiple testing", {
   assume: [["H0 true in the demo", OK("no-email group split at random, 20 questions asked")],
     ["Independent tests", NO(`tests share customers: ${Math.round(100 * R.multiple_tests.fwer)}% measured vs 64% by formula (k = 20)`)],
     ["5% level per test", OK(`${(100 * R.multiple_tests.per_test_rate).toFixed(1)}% of tests were false alarms`)]],
-  video: "s4_twenty_questions", imgH: 1.75,
+  video: "s4_twenty_questions", imgH: 2.1,
   results: ["Two hypotheses fixed in advance; both pass Bonferroni", `Men's vs women's revenue (p = ${wMW.p.toFixed(2)}) was unplanned: not claimed`,
     `Power ≥ ${Math.round(100 * Math.min(R.foundations.power.women_vs_control.power, R.foundations.power.men_vs_women.power))}% at n = 21,306`] });
 note(s, "Zimo", "Before more results, how we avoid fooling ourselves. A Type I error is rejecting a true null; at alpha 0.05 it happens 5 percent of the time per test. We show it on our data: split the no-email group at random, so nothing differs, and ask twenty questions of that split. Each row is one question; orange dots are false alarms. The textbook formula gives 64 percent for twenty independent tests; ours share customers, so they are correlated and the measured rate is 47 percent. That is why we fixed two hypotheses in advance, and why we do not claim the unplanned men's versus women's revenue gap. On the website press the button live.");
@@ -233,7 +223,7 @@ s = mslide("s5", "Q2 · More buyers; spend per buyer looks similar", {
   assume: [["i.i.d. within arm, large n", OK("randomized; n ≈ 21,000 per arm")],
     ["Agrees with theory", OK(`bootstrap SE ${bM.diff.se_boot.toFixed(3)} vs formula ${bM.welch_se.toFixed(3)}`)],
     ["Buyers comparable across arms", NO("the email adds new buyers, so mT/mC only describes; it is not a causal effect")]],
-  video: "s5_bootstrap", imgH: 1.6,
+  video: "s5_bootstrap", imgH: 2.1,
   results: [`Buyers: ×${bM.buyer_ratio.obs.toFixed(2)} [${bM.buyer_ratio.lo.toFixed(2)}, ${bM.buyer_ratio.hi.toFixed(2)}] men's, ×${bW.buyer_ratio.obs.toFixed(2)} [${bW.buyer_ratio.lo.toFixed(2)}, ${bW.buyer_ratio.hi.toFixed(2)}] women's`,
     `Spend per buyer: ×${bM.basket_ratio.obs.toFixed(2)} [${bM.basket_ratio.lo.toFixed(2)}, ${bM.basket_ratio.hi.toFixed(2)}] and ×${bW.basket_ratio.obs.toFixed(2)} [${bW.basket_ratio.lo.toFixed(2)}, ${bW.basket_ratio.hi.toFixed(2)}]: similar, but ±20% not ruled out`] });
 note(s, "Sreekar", "Question two: where does the extra revenue come from? Revenue per customer is the probability of buying times the mean spend per buyer, so the revenue ratio factors exactly into a buyer ratio times a spend-per-buyer ratio. There is no simple standard error for these ratios and spend is very skewed, so we bootstrap: resample each arm with replacement ten thousand times, recompute the three ratios each time, and take the middle 95 percent. We validated the bootstrap against the formula SE for the mean difference. Result: the buyer ratio is 2.19 with an interval well above one; the spend-per-buyer ratio is 1.00 with an interval that includes one but still allows about 20 percent either way. One caution: buyers with and without the email are not the same people, so we say spending per buyer looks similar, not that it is unchanged.");
@@ -249,7 +239,7 @@ s = mslide("s6", "Q3 · The men's email converts more customers", {
   assume: [["Bernoulli trials, one θ per arm", OK("arm-level rate, randomized")],
     ["Prior choice", OK("4 priors, incl. a sceptical one: all P ≥ 0.9998")],
     ["Monte Carlo error", OK("negligible with 400,000 draws")]],
-  video: "s6_updating", imgH: 1.6,
+  video: "s6_updating", imgH: 2.1,
   results: [`Posterior means: ${pct(R.posterior["No E-Mail"].mean)} none, ${pct(R.posterior["Mens E-Mail"].mean)} men's, ${pct(R.posterior["Womens E-Mail"].mean)} women's`,
     `P(θM > θW | data) = ${pMW.toFixed(4)}`,
     `θM − θW: ${(100 * pc["Mens E-Mail > Womens E-Mail"].diff_lo).toFixed(2)} to ${(100 * pc["Mens E-Mail > Womens E-Mail"].diff_hi).toFixed(2)} points (95% credible)`] });
@@ -267,7 +257,7 @@ s = mslide("s7", "Q4 · For whom does each email work?", {
   assume: [["Log-odds linear in x", OK("past spend enters as log(1 + spend)")],
     ["MLE found", OK(`converged in ${LG.iterations} steps; matches scikit-learn`)],
     ["Predicts unseen customers", [{ text: `weakly: AUC ${HOt.auc_model.toFixed(2)}; accuracy only ties "nobody buys"` }]]],
-  video: "s7_build_customer", imgH: 1.6,
+  video: "s7_build_customer", imgH: 2.1,
   results: [`Men's-wear buyers: men's email ×${(mo.m / mo.c).toFixed(1)}, women's ×${(mo.w / mo.c).toFixed(1)}`,
     `Women's-wear buyers: ×${(wo.m / wo.c).toFixed(1)} and ×${(wo.w / wo.c).toFixed(1)}`,
     `Interactions: AIC ${LG.aic["no interactions"].toFixed(1)} → ${LG.aic["with interactions"].toFixed(1)}, so suggestive only`] }); }
