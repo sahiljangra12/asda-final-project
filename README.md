@@ -37,10 +37,33 @@ Two analyses on two different datasets from the course collection, each built on
 | Source code, both analyses | `src/hillstrom_analysis.py` (presentation), `src/concrete_analysis.py` (report), shared methods in `src/asda/stats_tools.py` |
 | Notebooks, both analyses | `notebooks/01_hillstrom_email_experiment.ipynb`, `notebooks/02_concrete_strength.ipynb` (saved with outputs) |
 | Interactive displays | the website (`index.html` and the pages it links; live at the URL above) and `interactive/hillstrom_explorer.html` (single file, opens offline) |
+| Interactive display for the talk | `email_site/` in the ZIP: the email-only site we present from (live at https://sahiljangra12.github.io/hillstrom-email-experiment/), with its own code and tests. See "Email-only presentation site" below |
 | Tests | `tests/` (55 unit tests; `python -m pytest`) |
 | Data | `data/hillstrom.csv`, `data/concrete.csv` (sources in `data/SOURCES.md`) |
 
 **Team:** Sahil, Zimo, Feipeng Liu, Sreekar, Shounak
+
+## Email-only presentation site (`email_site/`)
+
+A second, single-page site for the email experiment only, organised in the order of the grading rubric: the data
+(first rows, data dictionary, column explorer, descriptive statistics), the research questions, the approach and
+transformations, then for each question the hypothesis and formula, the annotated Python, an interactive chart with an
+explanation of its shape, the assumptions checked and the alternative methods we compared, and finally limitations,
+suggestions and the conclusion.
+
+* Live: https://sahiljangra12.github.io/hillstrom-email-experiment/ (source: https://github.com/sahiljangra12/hillstrom-email-experiment)
+* In the ZIP it is the folder `email_site/`, a complete copy of that repository.
+* Offline: `cd email_site && python -m http.server 8001`, then open http://localhost:8001.
+* Present mode: click **Present** or press `P`; press `S` for the short version (21 screens).
+* It adds two scripts on top of the main analysis, with the same dependencies:
+
+```bash
+cd email_site
+python src/data_profile.py           # descriptive statistics of every column
+python src/hillstrom_analysis.py     # the same email analysis as in the main project (same seed, same numbers)
+python src/alternatives.py           # other methods for each question: pooled t, permutation, Mann-Whitney, delta method, z / Fisher / chi-square, probit, linear probability model
+python -m pytest                     # 53 unit tests
+```
 
 ## Software dependencies
 
