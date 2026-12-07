@@ -45,24 +45,28 @@ Two analyses on two different datasets from the course collection, each built on
 
 ## Email-only presentation site (`email_site/`)
 
-A second, single-page site for the email experiment only, organised in the order of the grading rubric: the data
-(first rows, data dictionary, column explorer, descriptive statistics), the research questions, the approach and
-transformations, then for each question the hypothesis and formula, the annotated Python, an interactive chart with an
-explanation of its shape, the assumptions checked and the alternative methods we compared, and finally limitations,
-suggestions and the conclusion.
+The site we present from. It covers the email experiment only and has two pages.
 
-* Live: https://sahiljangra12.github.io/hillstrom-email-experiment/ (source: https://github.com/sahiljangra12/hillstrom-email-experiment)
+* **The story** (`index.html`): ten short steps from the raw data to the answer. Each step has a plain headline, two
+  lines of explanation, one animated or interactive picture, and a "what we found" box. Formulas, assumption checks,
+  annotated code and the other methods we compared are folded under "More detail" in each step.
+* **The analysis** (`analysis.html`): our Python as nine notebook-style steps. Each step shows the code that ran and
+  exactly what it printed.
+
+* Live: https://sahiljangra12.github.io/hillstrom-email-experiment/ and https://sahiljangra12.github.io/hillstrom-email-experiment/analysis.html (source: https://github.com/sahiljangra12/hillstrom-email-experiment)
 * In the ZIP it is the folder `email_site/`, a complete copy of that repository.
 * Offline: `cd email_site && python -m http.server 8001`, then open http://localhost:8001.
-* Present mode: click **Present** or press `P`; press `S` for the short version (21 screens).
-* It adds two scripts on top of the main analysis, with the same dependencies:
+* Present mode: click **Present** or press `P` (15 screens, sized for a 12 to 15 minute talk; press `S` to add the detail screens).
+* The animations in the slide deck are recordings of this site (`slides/record_site_demos.py`).
+* It adds three scripts on top of the main analysis, with the same dependencies:
 
 ```bash
 cd email_site
 python src/data_profile.py           # descriptive statistics of every column
 python src/hillstrom_analysis.py     # the same email analysis as in the main project (same seed, same numbers)
 python src/alternatives.py           # other methods for each question: pooled t, permutation, Mann-Whitney, delta method, z / Fisher / chi-square, probit, linear probability model
-python -m pytest                     # 53 unit tests
+python src/make_analysis_page.py     # runs the analysis step by step and records each step's code and output for analysis.html
+python -m pytest                     # 54 unit tests
 ```
 
 ## Software dependencies

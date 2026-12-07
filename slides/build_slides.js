@@ -71,6 +71,9 @@ const note = (slide, who, text) => slide.addNotes(`[Presenter: ${who}] ` + text)
 // The picture on each slide is a capture of that screen's live chart (slides/screens/*.png,
 // made by slides/capture_screens.py), so the deck matches the website when Wi-Fi fails.
 const SITE = "https://sahiljangra12.github.io/asda-final-project/email.html";
+// the email-only site we present from, and the section of it that matches each slide
+const STORY = "https://sahiljangra12.github.io/hillstrom-email-experiment/";
+const STORY_AT = { s1: "data", s2: "approach", s3: "q1", s4: "alarms", s5: "q2", s6: "q3", s7: "q4", s8: "limits", s9: "verdict" };
 const TALK = (() => { const t = fs.readFileSync(path.join(ROOT, "assets/js/talk.js"), "utf8");
   const a = t.indexOf("email: {"), b = t.indexOf("concrete: {");
   return new Function("return {" + t.slice(a, b).trim().replace(/,$/, "") + "}")(); })().email;
@@ -95,8 +98,8 @@ function proofs(slide, items, x, y, w, h, fs_ = 12.5) {
 function footer(slide, id) { const [who, m] = TALK[id];
   slide.addShape(pres.shapes.RECTANGLE, { x: 0.5, y: 4.93, w: 1.75, h: 0.27, fill: { color: HEX.dk1 }, line: { color: HEX.dk1 }, objectName: "speaker chip" });
   tb(slide, `${who.toUpperCase()} · ~${mmss(m)}`, { x: 0.58, y: 4.95, w: 1.65, h: 0.24, fontSize: 9.5, bold: true, color: "FFFFFF", valign: "middle" });
-  tb(slide, [{ text: "Live: email.html#" + id, options: { hyperlink: { url: `${SITE}#${id}` }, color: HEX.accent1 } }], { x: 2.4, y: 4.95, w: 3.5, h: 0.24, fontSize: 9.5, valign: "middle" }); }
-function speak(slide, id, script, extra = "") { note(slide, TALK[id][0], `SAY (simple words): ${TALK[id][2]}  ${script}${extra ? "  IF ASKED: " + extra : ""}  LIVE VERSION: ${SITE}#${id}`); }
+  tb(slide, [{ text: "Live: hillstrom-email-experiment/#" + (STORY_AT[id] || "top"), options: { hyperlink: { url: `${STORY}#${STORY_AT[id] || "top"}` }, color: HEX.accent1 } }], { x: 2.4, y: 4.95, w: 3.5, h: 0.24, fontSize: 9.5, valign: "middle" }); }
+function speak(slide, id, script, extra = "") { note(slide, TALK[id][0], `SAY (simple words): ${TALK[id][2]}  ${script}${extra ? "  IF ASKED: " + extra : ""}  LIVE VERSION: ${STORY}#${STORY_AT[id] || "top"}`); }
 function screen(id, title, kick, opts) {
   const s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Talk" });
   s.addText(title, { placeholder: "title" }); kicker(s, kick);
@@ -126,7 +129,7 @@ function eqLines(lines, fs_ = 14) { const out = [];
   return out; }
 function label(slide, text, x, y, w, name) { tb(slide, text, { x, y, w, h: 0.22, fontSize: 10, bold: true, color: "8A5D00", charSpacing: 1.5, ...(name ? { objectName: name } : {}) }); }
 function who(slide, id) { const [name] = TALK[id];
-  tb(slide, [{ text: `${name}  ·  ` , options: { bold: true } }, { text: "live demo: email.html#" + id, options: { hyperlink: { url: `${SITE}#${id}` }, color: HEX.accent1 } }], { x: 3.6, y: 5.25, w: 4.5, h: 0.25, fontSize: 9, color: "5C5C5C", align: "right" }); }
+  tb(slide, [{ text: `${name}  ·  ` , options: { bold: true } }, { text: "live: hillstrom-email-experiment/#" + (STORY_AT[id] || "top"), options: { hyperlink: { url: `${STORY}#${STORY_AT[id] || "top"}` }, color: HEX.accent1 } }], { x: 3.6, y: 5.25, w: 4.5, h: 0.25, fontSize: 9, color: "5C5C5C", align: "right" }); }
 const OK = t => [{ text: "✓ ", options: { bold: true, color: "1E7B34" } }, { text: t }];
 const NO = t => [{ text: "✗ ", options: { bold: true, color: "C0392B" } }, { text: t }];
 const CLIP = f => path.join(ROOT, "slides/clips", f);
@@ -212,7 +215,7 @@ s.addTable([[HD("Step"), HD("Formula"), HD("What it does here, with our numbers"
   [{ text: "Estimator", options: { bold: true } }, F("X̄_{T} − X̄_{C}"), E("Difference of sample means.", "Unbiased for Δ because random assignment makes the arms alike in everything except the email.")],
   [{ text: "Balance check", options: { bold: true } }, F("T = (X̄_{T} − X̄_{C}) / SE  on pre-email variables"), E("Did the randomization work?", `10 tests on past spend, recency, new/returning…: largest |T| = ${R.max_abs_balance_t.toFixed(2)}, all below 2.`)]],
   { x: 0.5, y: 1.58, w: 5.7, colW: [1.1, 1.9, 2.7], fontSize: 12, fontFace: THEME.bodyFontFace, color: S.text1, border: { type: "solid", pt: 0.75, color: "D9D9D9" }, margin: [4, 6, 4, 6], valign: "middle", objectName: "design table" });
-picture(s, "s2", 6.4, 1.0, 3.1, 2.3, "Groups before the email");
+media(s, "n_rand", 6.4, 1.0, 3.1, 2.3, "Chance assigns each customer to one of three boxes");
 label(s, "THE DATA", 6.4, 3.4, 3.1);
 tb(s, ["n = 21,306 / 21,307 / 21,387; no missing values", "99% of customers spent $0; buyers spend $29.99 to $499", "So spend is far from normal: we rely on the CLT with large n, and on the bootstrap"].map((t, i) => ({ text: t, options: { bullet: true, breakLine: i < 2 } })), { x: 6.4, y: 3.64, w: 3.1, h: 1.45, fontSize: 12, paraSpaceAfter: 4 });
 who(s, "s2");
@@ -236,7 +239,7 @@ s = rslide("s3", "Q1 · Checks and result: both emails raise revenue", {
   results: [`Men's email: +${usd(wMC.diff)}, T = ${wMC.t.toFixed(2)}, p = 1.2 × 10⁻⁷, 95% CI [${wMC.ci95[0].toFixed(2)}, ${wMC.ci95[1].toFixed(2)}]`,
     `Women's email: +${usd(wWC.diff)}, T = ${wWC.t.toFixed(2)}, p = ${wWC.p.toFixed(4)}, 95% CI [${wWC.ci95[0].toFixed(2)}, ${wWC.ci95[1].toFixed(2)}]`,
     "We reject H0 for both: each email raises revenue per customer, and neither interval includes 0"],
-  img: "s3", cap: "Mean revenue per customer with 95% confidence intervals" });
+  video: "n_shuffle", cap: "Shuffling the group labels 2,000 times: the gaps luck alone makes (grey) and the real gap (blue line)" });
 note(s, "Zimo", "Does the method apply to our data? Independence holds by randomization. The CLT is the assumption to worry about, because spend is 99 percent zeros, so we verified it two ways: the bootstrap standard error equals the formula one, and in simulation the 95 percent interval covers the truth 94 percent of the time at our sample size, but only 60 percent at n = 200. Equal variances are not needed. Result: both emails raise revenue per customer; T is 5.30 and 3.26, and both intervals are well away from zero. IF ASKED: the p-value is the probability of the data given the null, not the probability that the null is true.");
 
 // 6 · Type I error and multiple testing
@@ -249,7 +252,7 @@ s.addTable([[HD("Formula"), HD("What it does here, with our numbers")],
   [F("Bonferroni: test each at α/k"), E("Keeps the overall rate ≤ α:", `${(100 * R.multiple_tests.bonferroni_fwer).toFixed(1)}% in the demo. Our two planned tests pass α/2 = 0.025.`)],
   [F("Power = 1 − β"), E("Chance to detect a real effect", `(β = Type II error, a miss): ≥ ${Math.round(100 * Math.min(R.foundations.power.women_vs_control.power, R.foundations.power.men_vs_women.power))}% at n = 21,306 per arm.`)]],
   { x: 0.5, y: 1.58, w: 5.6, colW: [2.6, 3.0], fontSize: 12, fontFace: THEME.bodyFontFace, color: S.text1, border: { type: "solid", pt: 0.75, color: "D9D9D9" }, margin: [4, 6, 4, 6], valign: "middle", objectName: "type I table" });
-media(s, "s4_twenty_questions", 6.3, 1.0, 3.2, 2.75, "Twenty questions asked of one random split");
+media(s, "n_alarms", 6.3, 1.0, 3.2, 2.75, "Twenty questions asked of one random split");
 tb(s, `So: two hypotheses fixed in advance. Men's vs women's revenue (p = ${wMW.p.toFixed(2)}) was unplanned: not claimed.`, { x: 6.3, y: 3.85, w: 3.2, h: 1.1, fontSize: 13, bold: true, color: "8A5D00", objectName: "g2 takeaway" });
 who(s, "s4");
 note(s, "Zimo", "Before more results, how we avoid fooling ourselves. A Type I error is rejecting a true null; at alpha 0.05 it happens 5 percent of the time per test. The animation shows it on our data: we split the no-email group at random, so nothing differs, and ask twenty questions of that split; orange dots are false alarms. For twenty independent tests the formula gives 64 percent; ours share customers, so they are correlated, and the measured rate is 47 percent. Bonferroni brings it back to about 3 percent. Power, the chance of detecting a real effect, was at least 96 percent. So we fixed two hypotheses in advance, and we do not claim the unplanned men's versus women's revenue gap.");
@@ -271,7 +274,7 @@ s = rslide("s5", "Q2 · Checks and result: more buyers", {
   results: [`Buyers: ×${bM.buyer_ratio.obs.toFixed(2)} [${bM.buyer_ratio.lo.toFixed(2)}, ${bM.buyer_ratio.hi.toFixed(2)}] men's, ×${bW.buyer_ratio.obs.toFixed(2)} [${bW.buyer_ratio.lo.toFixed(2)}, ${bW.buyer_ratio.hi.toFixed(2)}] women's: both exclude 1`,
     `Spend per buyer: ×${bM.basket_ratio.obs.toFixed(2)} [${bM.basket_ratio.lo.toFixed(2)}, ${bM.basket_ratio.hi.toFixed(2)}] and ×${bW.basket_ratio.obs.toFixed(2)} [${bW.basket_ratio.lo.toFixed(2)}, ${bW.basket_ratio.hi.toFixed(2)}]: looks similar, ±20% not ruled out`,
     "Not driven by big orders: lift $0.74 without the top 10 spenders"],
-  video: "s5_bootstrap", cap: "The bootstrap running: 2,000 resamples build the three distributions" });
+  video: "n_boot", cap: "The bootstrap running: 2,000 resamples build the three distributions" });
 note(s, "Sreekar", "Checks first. The arms are random samples and we resample each one separately, as in the design. We validated the bootstrap against theory: its standard error for the mean difference matches the formula. One assumption does not hold: buyers with and without the email are not the same people, because the email brings in new buyers, so the spend-per-buyer ratio describes the data and is not a causal effect on any one customer. Result: the buyer ratio is 2.19 with an interval well above one. The spend-per-buyer ratio is 1.00, with an interval that includes one but still allows about 20 percent either way. So the lift comes mainly from more buyers, and spending per buyer looks similar. It is not driven by a few big orders.");
 
 // 9 · Q3 method
@@ -291,7 +294,7 @@ s = rslide("s6", "Q3 · Checks and result: the men's email converts more", {
   results: [`Posterior means: ${pct(PC.mean)} no email, ${pct(PM.mean)} men's, ${pct(PWm.mean)} women's`,
     `P(θM > θW | data) = ${pMW.toFixed(4)}; θM − θW is between ${(100 * pc["Mens E-Mail > Womens E-Mail"].diff_lo).toFixed(2)} and ${(100 * pc["Mens E-Mail > Womens E-Mail"].diff_hi).toFixed(2)} points (95% credible)`,
     "A probability about θ given the data, unlike a p-value"],
-  video: "s6_updating", cap: "Sequential updating: the posteriors as customers arrive. They look Gaussian at the end because n is large" });
+  video: "n_post", cap: "Sequential updating: the posteriors as customers arrive. They look Gaussian at the end because n is large" });
 note(s, "Feipeng Liu", "Checks: one theta per arm is reasonable for an arm-level rate, and question four models differences between customers. The prior does not drive the answer: four priors, including a sceptical one centred on the no-email rate, all give at least 0.9998. The animation shows sequential updating: we start flat, and as customers arrive the three posteriors narrow and separate. They are Beta distributions, but they look Gaussian at the end because n is about 21,000. Result: the probability that the men's email has the higher buying rate is 0.9999, and this is a probability about theta given the data, which a p-value is not.");
 
 // 11 · Q4 method
@@ -311,7 +314,7 @@ s = rslide("s7", "Q4 · Checks and result: for whom each email works", {
   results: [`Men's-wear buyers: P(buy) ${pct(mo.c)} → ${pct(mo.m)} with the men's email (×${(mo.m / mo.c).toFixed(1)}), ${pct(mo.w)} with the women's (×${(mo.w / mo.c).toFixed(1)})`,
     `Women's-wear buyers: ×${(wo.m / wo.c).toFixed(1)} and ×${(wo.w / wo.c).toFixed(1)}`,
     `Interactions lower AIC only from ${LG.aic["no interactions"].toFixed(1)} to ${LG.aic["with interactions"].toFixed(1)}: group differences are suggestive, not established`],
-  video: "s7_build_customer", cap: "Predicted chance of buying as the customer's profile changes" });
+  video: "n_build", cap: "Predicted chance of buying as the customer's profile changes" });
 note(s, "Shounak", "Checks: past spend enters on the log scale; our Newton-Raphson code converges and matches scikit-learn. Is the model useful on customers it has not seen? Only weakly: on a held-out 30 percent, accuracy just ties the nobody-buys baseline because buying is rare, although AUC is 0.64 and log-loss beats a constant. So we use the model to explain, not to forecast individuals. Result: the men's email about doubles the chance of buying for every group; the women's email does little for men's-wear buyers. But the interactions improve AIC only slightly, so that group difference is suggestive, not established.");
 
 // 13 · interpretation, uncertainty, limitations
@@ -342,13 +345,13 @@ note(s, "Shounak", "To summarise with the uncertainty attached: both emails rais
 
 // s9 · under the hood
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Talk" });
-s.addText("Everything is checkable · Questions?", { placeholder: "title" }); kicker(s, "Thank you · live site: sahiljangra12.github.io/asda-final-project");
+s.addText("Everything is checkable · Questions?", { placeholder: "title" }); kicker(s, "Thank you · we present from: sahiljangra12.github.io/hillstrom-email-experiment");
 simpleBox(s, "s9", 0.5, 1.3, 9.0, 0.6);
-[["Run the real code", "Our Python, the full data and all 55 unit tests run live in the browser (Code Lab).", "lab.html"], ["Methods and Q&A", "Every concept: formula, board derivation, function and unit test.", "methods.html"], ["Report dataset", "Concrete strength: nonlinear regression, splines, ridge and lasso.", "concrete.html"]].forEach(([h, t, u], k) => { const x = 0.5 + k * 3.05;
+[["The story, live", "Ten short steps from the raw data to the answer, each with a picture you can play with. Press P to present from it.", STORY, "hillstrom-email-experiment"], ["The analysis", "Our Python, one step at a time: the code we ran and exactly what it printed.", STORY + "analysis.html", "analysis.html"], ["Run the real code", "Our Python, the full data and all 55 unit tests run live in the browser (Code Lab). The report dataset (concrete) is on the same site.", "lab.html", "lab.html"]].forEach(([h, t, u, lab], k) => { const x = 0.5 + k * 3.05;
   s.addShape(pres.shapes.RECTANGLE, { x, y: 2.15, w: 2.85, h: 2.45, fill: { color: HEX.lt2 }, line: { color: "E3E3E3" }, objectName: h });
   tb(s, h, { x: x + 0.2, y: 2.3, w: 2.45, h: 0.4, fontSize: 16, bold: true, fontFace: THEME.headFontFace });
   tb(s, t, { x: x + 0.2, y: 2.8, w: 2.45, h: 1.1, fontSize: 12.5 });
-  tb(s, [{ text: "Open " + u, options: { hyperlink: { url: SITE.replace("email.html", u) }, color: HEX.accent1, bold: true } }], { x: x + 0.2, y: 4.05, w: 2.45, h: 0.35, fontSize: 12 }); });
+  tb(s, [{ text: "Open " + lab, options: { hyperlink: { url: u.startsWith("http") ? u : SITE.replace("email.html", u) }, color: HEX.accent1, bold: true } }], { x: x + 0.2, y: 4.05, w: 2.45, h: 0.35, fontSize: 12 }); });
 footer(s, "s9");
 speak(s, "s9", "Thank you. We are happy to open any function or run any test.", "python -m pytest runs all 55 tests; run_all.py reproduces every number.");
 
