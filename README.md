@@ -1,5 +1,7 @@
 # ASDA Final Project: EN.553.413/613 Applied Statistics and Data Science I (Fall 2026)
 
+**Group 10:** Sahil, Zimo, Feipeng Liu, Sreekar, Shounak
+
 **Live website: https://sahiljangra12.github.io/asda-final-project/**
 
 | Page | What it does |
