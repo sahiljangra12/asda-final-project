@@ -61,6 +61,9 @@ async def main():
                 await pg.evaluate(f"document.querySelectorAll('#lgPast button')[{i}].click()"); await pg.wait_for_timeout(1700)
             await pg.evaluate("document.querySelectorAll('#lgNew button')[1].click()"); await pg.wait_for_timeout(1700)
         await record(pw, "n_build", "#p-q4-build", "#lgCh", build)
+        async def funnel(pg):
+            await click(pg, "#fnPlay"); await pg.wait_for_timeout(4600)
+        await record(pw, "n_funnel", "#p-funnel", "#fnCh", funnel)
         async def area(pg):
             await click(pg, "#arGo"); await pg.wait_for_timeout(2600)
         await record(pw, "n_area", "#p-q2-area", "#arCh", area)
