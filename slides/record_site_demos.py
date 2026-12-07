@@ -1,9 +1,11 @@
 """Record short silent clips of the animations on the email site (hillstrom-email-experiment) for the deck:
 slides/clips/n_*.mp4, a poster PNG and a looping GIF each.
-Needs that site served locally:  python -m http.server 8765  (run in the email site folder), and ffmpeg on PATH."""
+Needs that site served locally:  python -m http.server 8765  (run in the email site folder), and ffmpeg on PATH.
+DECK_THEME=light (default) or dark: see site_theme.py."""
 import asyncio, subprocess, time, shutil
 from pathlib import Path
 from playwright.async_api import async_playwright
+import site_theme
 
 OUT = Path(__file__).parent / "clips"; OUT.mkdir(exist_ok=True)
 TMP = OUT / "_raw"
@@ -13,6 +15,7 @@ async def record(pw, name, panel, sel, actions, tail=1.2):
     if TMP.exists(): shutil.rmtree(TMP)
     b = await pw.chromium.launch()
     ctx = await b.new_context(viewport={"width": W, "height": H}, record_video_dir=str(TMP), record_video_size={"width": W, "height": H})
+    await site_theme.apply(ctx)
     pg = await ctx.new_page(); t0 = time.time()
     await pg.goto("http://localhost:8765/index.html", wait_until="load"); await pg.wait_for_timeout(2500)
     await pg.evaluate("document.querySelectorAll('.rv').forEach(e => e.classList.add('in')); document.querySelector('.nav').style.display = 'none'; var a = document.querySelector('[data-ask-root], #ask-root'); if (a) a.style.display = 'none'")

@@ -33,7 +33,7 @@ Two analyses on two different datasets from the course collection, each built on
 
 | Required item | Where |
 |---|---|
-| Presentation slides + PDF backup | `slides/Hillstrom_Presentation.pptx` and `.pdf` (15 slides in the same ten steps and the same dark look as the email site: title, data, what happened, the four questions, the coin flip, then for each question a method slide with the formulas and our numbers and a result slide with the assumption checks, a slide on the alternative methods, conclusion and limits, questions; the moving pictures are recordings of the email site; speaker notes with a script for each presenter are inside) |
+| Presentation slides + PDF backup | `slides/Hillstrom_Presentation.pptx` and `.pdf` (15 slides in the same ten steps as the email site, in a light theme: title, data, what happened, the four questions, the coin flip, then for each question a method slide with the formulas and our numbers and a result slide with the assumption checks, a slide on the alternative methods, conclusion and limits, questions; the moving pictures are recordings of the email site; speaker notes with a script for each presenter are inside) |
 | Written report | `report/report.pdf` (source `report/report.tex`; every number comes from the generated `report/macros.tex`) |
 | One-command reproduction | `run_all.py` (runs everything and verifies the headline numbers) |
 | Source code, both analyses | `src/hillstrom_analysis.py` (presentation), `src/concrete_analysis.py` (report), shared methods in `src/asda/stats_tools.py` |
@@ -100,8 +100,8 @@ python src/build_interactive.py      # -> interactive/hillstrom_explorer.html (o
 python -m pytest                     # 55 unit tests / sanity checks
 cd report && latexmk -pdf report.tex # 4-page report; every number comes from macros.tex
 python slides/capture_site_shots.py  # with the email site served on :8765: still pictures used in the deck (slides/shots)
-python slides/record_site_demos.py   # with the email site served on :8765 and ffmpeg: re-record the animation clips in slides/clips
-PPTX_SKILL=... node slides/build_slides.js   # rebuild the deck (slides/add_motion.py then adds fades); the earlier light deck is slides/build_slides_light.js
+python slides/capture_site_shots.py && python slides/record_site_demos.py   # with the email site served on :8765 and ffmpeg: re-take the stills (slides/shots) and re-record the animation clips (slides/clips)
+PPTX_SKILL=... node slides/build_slides.js   # rebuild the deck (slides/add_motion.py then adds fades). Light theme by default; set DECK_THEME=dark for the three commands above to get the dark version (slides/site_theme.py re-colours the recordings). The first version of the deck is slides/build_slides_v1.js
 #: the deck follows the ten steps of the email site
 ```
 
