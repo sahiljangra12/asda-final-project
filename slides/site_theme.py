@@ -1,7 +1,6 @@
 """Light or dark look for the pictures recorded from the email site.
 
-The site is dark. For a light deck its stylesheet and two scripts are re-coloured on the fly while recording:
-nothing on the site itself changes. Choose with the environment variable DECK_THEME=light (default) or dark;
+The site opens dark and has its own light mode. For a light deck the recordings switch that light mode on. Choose with the environment variable DECK_THEME=light (default) or dark;
 slides/build_slides.js reads the same variable.
 """
 import os
@@ -38,11 +37,5 @@ async def apply(target):
     """Call on a Playwright browser context or page before it loads the site."""
     if THEME != "light":
         return
-
-    async def handle(route):
-        response = await route.fetch()
-        body = await response.text()
-        is_css = route.request.url.split("?")[0].endswith(".css")
-        await route.fulfill(response=response, body=recolour_css(body) if is_css else recolour_js(body))
-
-    await target.route(re.compile(r"/assets/(css/site\.css|js/(app|anim)\.js)"), handle)
+    # the site has its own light mode now (the Light / Dark button); switch it on before the page's scripts run
+    await target.add_init_script("document.documentElement.dataset.theme = 'light';")
