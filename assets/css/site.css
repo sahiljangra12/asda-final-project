@@ -4,7 +4,7 @@
    COLOUR and TYPE: white and pale steel fields, near-black ink; arm colours blue/orange/grey; Barlow Condensed + Barlow.
    LAYOUT: fixed hairline nav, full-viewport chapters (snap in Present mode), content up to 1240px. */
 :root {
-  --bg: #ffffff; --steel: #f2f4f7; --steel2: #e7eaef; --ink: #0b0c0e; --ink2: #5b6068; --ink3: #8a9099;
+  --bg: #ffffff; --steel: #f2f4f7; --steel2: #e7eaef; --ink: #0b0c0e; --ink2: #5b6068; --ink3: #70757c;
   --line: #dde1e7; --men: #257de0; --women: #f47230; --ctrl: #8c8c8c; --aqua: #00a884; --violet: #6a4ce2;
   --head: "Barlow Condensed", "Arial Narrow", Arial, sans-serif;
   --body: "Barlow", "Helvetica Neue", Arial, sans-serif;
